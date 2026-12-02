@@ -1,0 +1,2 @@
+i. Login, dashboards (one per role), user management, subject/section/term management, question bank, test creation wizard, test administration panel, test taking, results, item analysis viewer, reports.
+ii. For each screen: who uses it and what it does.
