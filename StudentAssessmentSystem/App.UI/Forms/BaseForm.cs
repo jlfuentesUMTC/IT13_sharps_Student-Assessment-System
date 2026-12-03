@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Drawing;
 using System.Windows.Forms;
+using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
@@ -12,9 +13,11 @@ namespace App.UI.Forms
     {
         public BaseForm()
         {
-            Font = new Font("Segoe UI", 9F);
-            BackColor = Color.White;
+            Font = Theme.Base;
+            ForeColor = Theme.Text;
+            BackColor = Theme.Background;
             StartPosition = FormStartPosition.CenterScreen;
+            AutoScaleMode = AutoScaleMode.Dpi;
         }
 
         protected void ShowError(string message)
