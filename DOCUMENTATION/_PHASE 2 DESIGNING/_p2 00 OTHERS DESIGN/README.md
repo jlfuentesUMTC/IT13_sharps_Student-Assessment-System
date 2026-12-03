@@ -1,1 +1,0 @@
-Other notes, reminders, details, components, datas, information, needed to be finalized.
