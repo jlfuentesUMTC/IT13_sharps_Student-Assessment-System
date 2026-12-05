@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -50,4 +50,17 @@
     <Folder Include="Users\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <ItemGroup>
+    <Compile Include="Academic\Section.cs" />
+    <Compile Include="Results\ItemResponse.cs" />
+    <Compile Include="Results\StudentAnswer.cs" />
+    <Compile Include="Results\TestResult.cs" />
+    <Compile Include="Tests\MultipleChoiceQuestion.cs" />
+    <Compile Include="Tests\Question.cs" />
+    <Compile Include="Tests\QuestionChoice.cs" />
+    <Compile Include="Tests\Test.cs" />
+    <Compile Include="Tests\TestInstance.cs" />
+    <Compile Include="Users\User.cs" />
+    <Compile Include="Users\UserFactory.cs" />
+  </ItemGroup>
 </Project>
