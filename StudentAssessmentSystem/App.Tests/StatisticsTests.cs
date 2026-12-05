@@ -1,9 +1,10 @@
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using App.BLL.Analysis;
+using App.BLL.Managers;
 using App.BLL.Strategies;
 using App.Models.Results;
+using App.Models.Tests;
 using NUnit.Framework;
 
 namespace App.Tests
@@ -404,5 +405,57 @@ namespace App.Tests
             Assert.That(result.LetterGrade, Is.EqualTo("F"));
             Assert.That(result.Passed, Is.False);
         }
+
+        [Test]
+        public void Scoring_BuildAnswers_CorrectWrongAndBlank()
+        {
+            MultipleChoiceQuestion Make(int id)
+            {
+                var q = new MultipleChoiceQuestion
+                {
+                    QuestionId = id,
+                    Points = 1
+                };
+
+                q.Choices.Add(new QuestionChoice
+                {
+                    ChoiceId = id * 10 + 1,
+                    IsCorrect = true
+                });
+
+                q.Choices.Add(new QuestionChoice
+                {
+                    ChoiceId = id * 10 + 2,
+                    IsCorrect = false
+                });
+
+                return q;
+            }
+
+            var questions = new List<MultipleChoiceQuestion>
+            {
+                Make(1),
+                Make(2),
+                Make(3)
+            };
+
+            var chosen = new Dictionary<int, int>
+            {
+                { 1, 11 },
+                { 2, 22 }
+            };
+
+            var manager =
+                new App.BLL.Managers.ScoringManager(null, null);
+
+            List<StudentAnswer> a =
+                manager.BuildAnswers(questions, chosen);
+
+            Assert.That(a[0].PointsEarned, Is.EqualTo(1.0));
+            Assert.That(a[1].PointsEarned, Is.EqualTo(0.0));
+            Assert.That(a[2].ChoiceId, Is.Null);
+            Assert.That(a[2].PointsEarned, Is.EqualTo(0.0));
+        }
+
     }
 }

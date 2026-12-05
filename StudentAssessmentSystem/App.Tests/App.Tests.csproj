@@ -126,6 +126,10 @@
       <Project>{14c7c380-2688-4158-8b4f-50948e631692}</Project>
       <Name>App.BLL</Name>
     </ProjectReference>
+    <ProjectReference Include="..\App.DAL\App.DAL.csproj">
+      <Project>{224689df-a1f9-4fce-81fd-a8437f367609}</Project>
+      <Name>App.DAL</Name>
+    </ProjectReference>
     <ProjectReference Include="..\App.Models\App.Models.csproj">
       <Project>{683e84d9-60f6-48b3-8ec4-342a5ce874d1}</Project>
       <Name>App.Models</Name>
