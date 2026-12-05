@@ -424,3 +424,18 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Private database configuration
+**/ConnectionStrings.config
+
+# Build output
+[Bb]in/
+[Oo]bj/
+.vs/
+
+# Application logs
+**/logs/
+*.log
+
+# Local archives
+*.zip

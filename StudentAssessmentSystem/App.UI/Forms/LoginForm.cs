@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -7,6 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using App.BLL.Infrastructure;
+using App.BLL.Managers;
 using App.UI.Controls;
 using App.UI.Helpers;
 
@@ -40,15 +42,17 @@ namespace App.UI.Forms
             showPasswordCheckBox.CheckedChanged += delegate { passwordTextBox.UseSystemPasswordChar = !showPasswordCheckBox.Checked; };
             signInButton.Click += delegate
             {
-                SampleUser user = SampleData.FindUser(usernameTextBox.Text, passwordTextBox.Text);
-                if (user == null)
+                AuthResult result = AppServices.Auth.Login(usernameTextBox.Text, passwordTextBox.Text);
+                if (!result.Success)
                 {
-                    errorLabel.Text = "Invalid username or password.";
+                    errorLabel.Text = result.Message;
                     errorPanel.Visible = true;
                     return;
                 }
                 errorPanel.Visible = false;
-                AppSession.Instance.Login(user.Username, user.FullName, user.Role);
+                UserRole role = (UserRole)Enum.Parse(typeof(UserRole), result.User.RoleName);
+                AppSession.Instance.Login(result.User.UserId, result.StudentId,
+                    result.User.Username, result.User.FullName, role);
                 Hide();
                 using (MainForm main = new MainForm())
                 {

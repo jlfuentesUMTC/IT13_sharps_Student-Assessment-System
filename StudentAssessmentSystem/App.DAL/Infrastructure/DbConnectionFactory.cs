@@ -12,8 +12,17 @@ namespace App.DAL.Infrastructure
     {
         public static SqlConnection Create()
         {
-            string cs = ConfigurationManager.ConnectionStrings["AssessmentDb"].ConnectionString;
-            return new SqlConnection(cs);
+            var settings =
+                ConfigurationManager.ConnectionStrings["AssessmentDb"];
+
+            if (settings == null ||
+                string.IsNullOrWhiteSpace(settings.ConnectionString))
+            {
+                throw new InvalidOperationException(
+                    "AssessmentDb connection string was not found.");
+            }
+
+            return new SqlConnection(settings.ConnectionString);
         }
     }
 }
