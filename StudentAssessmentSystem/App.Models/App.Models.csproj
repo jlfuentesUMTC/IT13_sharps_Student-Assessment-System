@@ -44,15 +44,16 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Academic\" />
-    <Folder Include="Results\" />
     <Folder Include="Test\" />
-    <Folder Include="Users\" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <ItemGroup>
     <Compile Include="Academic\Section.cs" />
+    <Compile Include="Results\ChoiceStatistic.cs" />
+    <Compile Include="Results\ClassPerformanceView.cs" />
+    <Compile Include="Results\ItemAnalysisResult.cs" />
     <Compile Include="Results\ItemResponse.cs" />
+    <Compile Include="Results\ItemStatistic.cs" />
     <Compile Include="Results\StudentAnswer.cs" />
     <Compile Include="Results\TestResult.cs" />
     <Compile Include="Tests\MultipleChoiceQuestion.cs" />
