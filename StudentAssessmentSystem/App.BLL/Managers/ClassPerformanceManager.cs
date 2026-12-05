@@ -1,4 +1,3 @@
-﻿
 using System.Collections.Generic;
 using System.Linq;
 using App.BLL.Analysis;
@@ -11,14 +10,17 @@ namespace App.BLL.Managers
     public class ClassPerformanceManager
     {
         private readonly IAttemptRepository attempts;
+        private readonly IQuestionRepository questions;
 
         private readonly ClassStatistics stats =
             new ClassStatistics();
 
         public ClassPerformanceManager(
-            IAttemptRepository attempts)
+            IAttemptRepository attempts,
+            IQuestionRepository questions = null)
         {
             this.attempts = attempts;
+            this.questions = questions;
         }
 
         public List<TestResult> GetResults(
@@ -81,7 +83,48 @@ namespace App.BLL.Managers
                 });
             }
 
+            if (questions != null && results.Count > 0)
+                PopulateTopics(view, testId, sectionId);
+
             return view;
+        }
+        private void PopulateTopics(ClassPerformanceView view,
+            int testId, int? sectionId)
+        {
+            var items = questions.GetByTest(testId);
+            foreach (var q in items)
+                view.QuestionTopics[q.QuestionId] = q.TopicName;
+
+            if (view.NeedIntervention.Count == 0) return;
+
+            var responses = attempts.GetResponses(testId, sectionId)
+                .ToLookup(r => r.StudentId);
+            var topics = items.Where(q => q.Points > 0 &&
+                    !string.IsNullOrWhiteSpace(q.TopicName))
+                .GroupBy(q => q.TopicId).ToList();
+
+            foreach (var student in view.NeedIntervention)
+            {
+                var answers = responses[student.StudentId].ToList();
+                // Do not mix multiple attempts or incomplete response sets.
+                if (answers.Count != items.Count ||
+                    answers.Select(a => a.QuestionId).Distinct().Count() != items.Count)
+                    continue;
+
+                var byQuestion = answers.ToDictionary(a => a.QuestionId);
+                if (items.Any(q => !byQuestion.ContainsKey(q.QuestionId)))
+                    continue;
+
+                var weakest = topics.Select(t => new
+                {
+                    Name = t.First().TopicName,
+                    Ratio = t.Sum(q => byQuestion[q.QuestionId].PointsEarned)
+                        / t.Sum(q => q.Points)
+                }).OrderBy(t => t.Ratio).ThenBy(t => t.Name).FirstOrDefault();
+
+                if (weakest != null)
+                    view.WeakestTopics[student.StudentId] = weakest.Name;
+            }
         }
     }
 }

@@ -1,4 +1,3 @@
-
 using App.BLL.Managers;
 using App.DAL.Interfaces;
 using App.DAL.Repositories;
@@ -30,7 +29,7 @@ namespace App.BLL.Infrastructure
             Tests = new TestManager(tests, questions);
             Scoring = new ScoringManager(questions, attempts);
             ItemAnalysis = new ItemAnalysisManager(attempts, questions);
-            ClassPerformance = new ClassPerformanceManager(attempts);
+            ClassPerformance = new ClassPerformanceManager(attempts, questions);
         }
     }
 }

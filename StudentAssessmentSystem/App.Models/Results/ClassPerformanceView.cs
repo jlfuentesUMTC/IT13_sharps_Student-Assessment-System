@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace App.Models.Results
 {
@@ -27,6 +27,12 @@ namespace App.Models.Results
     public class ClassPerformanceView
     {
         public int StudentCount { get; set; }
+
+        public Dictionary<int, string> WeakestTopics { get; }
+            = new Dictionary<int, string>();
+
+        public Dictionary<int, string> QuestionTopics { get; }
+            = new Dictionary<int, string>();
 
         public double Mean { get; set; }
 
