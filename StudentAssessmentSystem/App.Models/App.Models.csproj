@@ -56,6 +56,7 @@
     <Compile Include="Results\ItemStatistic.cs" />
     <Compile Include="Results\StudentAnswer.cs" />
     <Compile Include="Results\TestResult.cs" />
+    <Compile Include="Tests\AvailableTest.cs" />
     <Compile Include="Tests\MultipleChoiceQuestion.cs" />
     <Compile Include="Tests\Question.cs" />
     <Compile Include="Tests\QuestionChoice.cs" />

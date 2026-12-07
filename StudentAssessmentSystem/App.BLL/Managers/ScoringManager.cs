@@ -1,11 +1,11 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using App.BLL.Strategies;
 using App.DAL.Interfaces;
 using App.Models.Results;
 using App.Models.Tests;
+
 namespace App.BLL.Managers
 {
     public class ScoringManager
@@ -22,6 +22,35 @@ namespace App.BLL.Managers
         {
             this.questions = questions;
             this.attempts = attempts;
+        }
+
+        public List<TestResult> GetStudentResults(int studentId)
+        {
+            if (studentId <= 0)
+                return new List<TestResult>();
+
+            return attempts.GetResultsForStudent(studentId)
+                ?? new List<TestResult>();
+        }
+
+        public TestResult GetStudentResult(
+            int studentId,
+            int resultId)
+        {
+            if (studentId <= 0 || resultId <= 0)
+                return null;
+
+            return GetStudentResults(studentId)
+                .FirstOrDefault(r =>
+                    r.ResultId == resultId &&
+                    r.StudentId == studentId);
+        }
+
+        public List<StudentAnswer> GetReviewAnswers(int studentId, int resultId)
+        {
+            if (GetStudentResult(studentId, resultId) == null)
+                return new List<StudentAnswer>();
+            return attempts.GetReviewAnswers(studentId, resultId);
         }
 
         public List<StudentAnswer> BuildAnswers(

@@ -1,5 +1,7 @@
-using System.Drawing;
+using System;
+using System.Linq;
 using System.Windows.Forms;
+using App.BLL.Infrastructure;
 using App.UI.Helpers;
 
 namespace App.UI.Forms
@@ -9,25 +11,59 @@ namespace App.UI.Forms
         public override string NavKey { get { return "PerformanceHistoryForm"; } }
         public AnswerReviewForm()
         {
-            SetHeader("Answer Review", "Midterm Exam - Control Structures",
+            SetHeader("Answer Review", "Submitted examination",
                 UiFactory.NavButton("Back to Results", "ResultSummaryForm"));
-            AddBody(UiFactory.Row(UiFactory.Label("Score: 41 / 50 (82%)", true),
-                UiFactory.Label("Correct: 32", true, Theme.SuccessText), UiFactory.Label("Incorrect: 8", true, Theme.DangerText),
-                UiFactory.Combo("All (40)", "Correct", "Incorrect")));
-            AddQuestion(1, "Which keyword begins a conditional statement?", "A. if", true, "Correct answer. The if keyword evaluates a Boolean expression.");
-            AddQuestion(5, "What happens when no switch case matches?", "C. It binds to the outermost if", false, "Correct answer: the default branch executes.");
-            AddQuestion(12, "How many times does the nested loop execute?", "B. 8 times", false, "Correct answer hidden by teacher.");
+            try { LoadReview(); }
+            catch (Exception) { AddBody(UiFactory.Label("Unable to load answer review.")); }
         }
 
-        private void AddQuestion(int number, string question, string answer, bool correct, string feedback)
+        private void LoadReview()
         {
-            Label state = new Label(); UiHelper.Pill(state, correct ? "Correct" : "Incorrect", correct ? PillKind.Success : PillKind.Danger);
-            Control body = UiFactory.Stack(UiFactory.Row(UiFactory.Label("Question " + number + " (1 pt)", true), state),
-                UiFactory.Label(question), UiFactory.Label("Your answer: " + answer, true, correct ? Theme.SuccessText : Theme.DangerText),
-                UiFactory.Label(feedback, false, Theme.Muted));
-            App.UI.Controls.CardPanel card = UiFactory.Card("", body, 170);
-            if (!correct) card.BackColor = Theme.DangerBack;
-            AddBody(card);
+            var session = AppSession.Instance;
+            if (session.Role != UserRole.Student || !session.StudentId.HasValue || !session.SelectedResultId.HasValue)
+            { AddBody(UiFactory.Label("Select a completed examination first.")); return; }
+            int studentId = session.StudentId.Value;
+            int resultId = session.SelectedResultId.Value;
+            var result = AppServices.Scoring.GetStudentResult(studentId, resultId);
+            if (result == null) { AddBody(UiFactory.Label("Result unavailable.")); return; }
+            var test = AppServices.Tests.GetAvailableTest(studentId, result.InstanceId);
+            if (test == null || !test.AllowReview || test.ResultId != resultId)
+            { AddBody(UiFactory.Label("Answer review is not permitted by your teacher.")); return; }
+            var answers = AppServices.Scoring.GetReviewAnswers(studentId, resultId);
+            if (answers.Count == 0) { AddBody(UiFactory.Label("No review answers available.")); return; }
+            var questions = AppServices.Tests.GetQuestions(test.TestId);
+            AddBody(UiFactory.Label(test.Title, true));
+            AddBody(UiFactory.Label(string.Format("Score: {0:0.##} / {1:0.##} ({2:0.##}%)", result.RawScore, result.TotalPoints, result.Percentage), true));
+            AddBody(UiFactory.Label(string.Format("Correct: {0}   Incorrect: {1}   Unanswered: {2}",
+                answers.Count(a => a.IsCorrect), answers.Count(a => a.ChoiceId.HasValue && !a.IsCorrect), answers.Count(a => !a.ChoiceId.HasValue))));
+            int number = 0;
+            foreach (var question in questions)
+            {
+                number++;
+                var answer = answers.FirstOrDefault(a => a.QuestionId == question.QuestionId);
+                if (answer == null) continue;
+                var selected = question.Choices.FirstOrDefault(c => c.ChoiceId == answer.ChoiceId);
+                string state = !answer.ChoiceId.HasValue ? "Unanswered" : answer.IsCorrect ? "Correct" : "Incorrect";
+                string feedback = "Correct answer hidden by teacher.";
+                if (test.ShowCorrectAnswers)
+                    feedback = "Correct answer: " + (question.CorrectChoice == null ? "Unavailable" : PlainText(question.CorrectChoice.ChoiceText));
+                AddBody(UiFactory.Card("Question " + number + " - " + state,
+                    UiFactory.Stack(UiFactory.Label(PlainText(question.QuestionText)),
+                        UiFactory.Label("Your answer: " + (selected == null ? (answer.ChoiceId.HasValue ? "Choice unavailable" : "Unanswered") : PlainText(selected.ChoiceText))),
+                        UiFactory.Label(string.Format("Points: {0:0.##} / {1:0.##}", answer.PointsEarned, question.Points)),
+                        UiFactory.Label(feedback)), 190));
+            }
+        }
+
+        private static string PlainText(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            if (!value.TrimStart().StartsWith(@"{\rtf", StringComparison.OrdinalIgnoreCase)) return value;
+            using (var box = new RichTextBox())
+            {
+                try { box.Rtf = value; return box.Text; }
+                catch (ArgumentException) { return value; }
+            }
         }
     }
 }
