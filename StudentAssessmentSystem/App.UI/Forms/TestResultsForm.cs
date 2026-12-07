@@ -1,6 +1,13 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using App.BLL.Infrastructure;
+using App.Models.Academic;
+using App.Models.Results;
+using App.Models.Tests;
 using App.UI.Helpers;
 
 namespace App.UI.Forms
@@ -8,44 +15,641 @@ namespace App.UI.Forms
     public class TestResultsForm : PageForm
     {
         private readonly DataGridView scoresGrid;
+
+        private readonly ComboBox testComboBox;
+        private readonly ComboBox sectionComboBox;
+
+        private readonly Label detailsLabel;
+        private readonly Label pageLabel;
+
+        private readonly Control statsContainer;
+        private readonly Control scoresCard;
+
+        private readonly Button previousButton;
+        private readonly Button nextButton;
+
+        private List<TestResult> currentResults =
+            new List<TestResult>();
+
+        private bool loading;
+
+        private int currentPage = 1;
+
+        private const int PageSize = 10;
+
         public TestResultsForm()
         {
-            scoresGrid = UiFactory.Grid(new[] { "Student No.", "Name", "Raw Score", "Percentage", "Letter Grade", "Status", "Submitted At" },
-                new object[] { "2026-01452", "Miguel Torres", "41 / 50", "82%", "C", "Passed", "10:42 AM" },
-                new object[] { "2026-01451", "Clarisse Mendoza", "48 / 50", "96%", "A", "Passed", "10:39 AM" },
-                new object[] { "2026-01450", "Joshua Aquino", "37 / 50", "74%", "F", "Failed", "10:41 AM" },
-                new object[] { "2026-01448", "Patricia Abad", "42 / 50", "84%", "C", "Passed", "10:44 AM" },
-                new object[] { "2026-01447", "Kevin Alcantara", "35 / 50", "70%", "F", "Failed", "10:36 AM" },
-                new object[] { "2026-01446", "Denise Bautista", "45 / 50", "90%", "A", "Passed", "10:40 AM" },
-                new object[] { "2026-01445", "Marco Castillo", "39 / 50", "78%", "D", "Passed", "10:43 AM" },
-                new object[] { "2026-01444", "Bea Del Rosario", "24 / 50", "48%", "F", "Failed", "10:35 AM" });
-            SetHeader("Test Results", "IT 13 - Computer Programming 2 (C#) - Passing Score: 75%",
-                UiFactory.Button("Export", ButtonKind.Secondary, delegate { ExportCsv(); }),
-                UiFactory.NavButton("View Item Analysis", "ItemAnalysisViewerForm", ButtonKind.Primary));
-            AddBody(UiFactory.Card("Filters", UiFactory.Row(UiFactory.Combo("Midterm Exam - Control Structures"), UiFactory.Combo("BSIT 1-A", "BSIT 1-B", "BSIT 1-C"),
-                UiFactory.Label("40 items - 50 total points - 60 min", true)), 100));
-            AddBody(UiFactory.Stats(UiFactory.Stat("Submitted", "42"), UiFactory.Stat("Average", "78.4%"),
-                UiFactory.Stat("Highest", "96%", "Top score", Theme.SuccessText), UiFactory.Stat("Lowest", "48%", "Needs intervention", Theme.DangerText),
-                UiFactory.Stat("Pass Rate", "71%", "30 Passed - 12 Failed")));
-            AddBody(UiFactory.Card("Student Scores - BSIT 1-A", UiFactory.Stack(scoresGrid,
-                UiFactory.Label("Grading Scale: A (90-100), B (85-89), C (80-84), D (75-79), F (<75)", false, Theme.Muted),
-                UiFactory.Row(UiFactory.Button("Previous"), UiFactory.Button("Next"))), 470));
+            SetHeader(
+                "Test Results",
+                "IT 13 - Computer Programming 2 (C#)",
+                UiFactory.Button(
+                    "Export",
+                    ButtonKind.Secondary,
+                    delegate { ExportCsv(); }),
+                UiFactory.NavButton(
+                    "View Item Analysis",
+                    "ItemAnalysisViewerForm",
+                    ButtonKind.Primary));
+
+            // Assessment and section filters
+            testComboBox =
+                UiFactory.Combo("Select Assessment");
+
+            sectionComboBox =
+                UiFactory.Combo("All Sections");
+
+            detailsLabel =
+                UiFactory.Label("Select an assessment", true);
+
+            AddBody(UiFactory.Card(
+                "Filters",
+                UiFactory.Row(
+                    testComboBox,
+                    sectionComboBox,
+                    detailsLabel),
+                100));
+
+            // Statistical cards
+            statsContainer = new Panel
+            {
+                Height = 110,
+                Dock = DockStyle.Top
+            };
+
+            AddBody(statsContainer);
+
+            // Student scores table
+            scoresGrid = UiFactory.Grid(new[]
+            {
+                "Student No.",
+                "Name",
+                "Raw Score",
+                "Percentage",
+                "Letter Grade",
+                "Status",
+                "Submitted At"
+            });
+
+            scoresGrid.AllowUserToAddRows = false;
+            scoresGrid.ReadOnly = true;
+            scoresGrid.MultiSelect = false;
+
+            scoresGrid.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+
+            foreach (DataGridViewColumn column
+                in scoresGrid.Columns)
+            {
+                column.SortMode =
+                    DataGridViewColumnSortMode.NotSortable;
+            }
+
+            // Result status colors
+            scoresGrid.RowPrePaint += delegate (
+                object sender,
+                DataGridViewRowPrePaintEventArgs e)
+            {
+                DataGridViewRow row =
+                    scoresGrid.Rows[e.RowIndex];
+
+                string status =
+                    Convert.ToString(row.Cells[5].Value);
+
+                if (status == "Passed")
+                {
+                    row.Cells[5].Style.ForeColor =
+                        Theme.SuccessText;
+                }
+                else if (status == "Failed")
+                {
+                    row.Cells[5].Style.ForeColor =
+                        Theme.DangerText;
+                }
+            };
+
+            // Pagination controls
+            previousButton = UiFactory.Button(
+                "Previous",
+                ButtonKind.Secondary,
+                delegate
+                {
+                    if (currentPage > 1)
+                    {
+                        currentPage--;
+                        DisplayPage();
+                    }
+                });
+
+            nextButton = UiFactory.Button(
+                "Next",
+                ButtonKind.Secondary,
+                delegate
+                {
+                    if (currentPage < GetTotalPages())
+                    {
+                        currentPage++;
+                        DisplayPage();
+                    }
+                });
+
+            pageLabel = UiFactory.Label(
+                "Page 1 of 1",
+                false,
+                Theme.Muted);
+
+            scoresCard = UiFactory.Card(
+                "Student Scores",
+                UiFactory.Stack(
+                    scoresGrid,
+                    UiFactory.Label(
+                        "Grading Scale: A (90-100), " +
+                        "B (85-89), C (80-84), " +
+                        "D (75-79), F (<75)",
+                        false,
+                        Theme.Muted),
+                    UiFactory.Row(
+                        previousButton,
+                        pageLabel,
+                        nextButton)),
+                470);
+
+            AddBody(scoresCard);
+
+            // Filter events
+            testComboBox.SelectedIndexChanged += delegate
+            {
+                if (!loading)
+                    LoadSections();
+            };
+
+            sectionComboBox.SelectedIndexChanged += delegate
+            {
+                if (!loading)
+                    LoadResults();
+            };
+
+            // Initial state
+            ClearResults();
+
+            // Load database records
+            LoadTests();
+        }
+
+        private int? GetTestId()
+        {
+            Test test =
+                testComboBox.SelectedItem as Test;
+
+            return test == null
+                ? (int?)null
+                : test.TestId;
+        }
+
+        private int? GetSectionId()
+        {
+            Section section =
+                sectionComboBox.SelectedItem as Section;
+
+            return section == null
+                ? (int?)null
+                : section.SectionId;
+        }
+
+        private string GetSectionName()
+        {
+            Section section =
+                sectionComboBox.SelectedItem as Section;
+
+            return section == null
+                ? "All Sections"
+                : section.SectionName;
+        }
+
+        private void LoadTests()
+        {
+            loading = true;
+
+            try
+            {
+                testComboBox.DataSource = null;
+                testComboBox.Items.Clear();
+
+                testComboBox.DisplayMember = "Title";
+                testComboBox.ValueMember = "TestId";
+
+                testComboBox.DataSource =
+                    AppServices.Tests.GetAll();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Unable to load assessments.\n\n" +
+                    ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                loading = false;
+            }
+
+            LoadSections();
+        }
+
+        private void LoadSections()
+        {
+            loading = true;
+
+            try
+            {
+                sectionComboBox.DataSource = null;
+                sectionComboBox.Items.Clear();
+
+                sectionComboBox.DisplayMember =
+                    "SectionName";
+
+                sectionComboBox.Items.Add(
+                    "All Sections");
+
+                int? testId = GetTestId();
+
+                if (testId.HasValue)
+                {
+                    foreach (Section section in
+                        AppServices.Tests.GetSections(
+                            testId.Value))
+                    {
+                        sectionComboBox.Items.Add(section);
+                    }
+                }
+
+                sectionComboBox.SelectedIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                sectionComboBox.Items.Clear();
+
+                ClearResults();
+
+                MessageBox.Show(
+                    "Unable to load sections.\n\n" +
+                    ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                return;
+            }
+            finally
+            {
+                loading = false;
+            }
+
+            LoadResults();
+        }
+
+        private void LoadResults()
+        {
+            loading = true;
+
+            try
+            {
+                ClearResults();
+
+                int? testId = GetTestId();
+
+                if (!testId.HasValue)
+                    return;
+
+                // Reuse Joenard's existing manager
+                // and Jedmarr's attempt repository.
+                currentResults =
+                    AppServices.ClassPerformance
+                        .GetResults(
+                            testId.Value,
+                            GetSectionId())
+                        .OrderBy(r => r.StudentName)
+                        .ThenBy(r => r.StudentNumber)
+                        .ThenBy(r => r.ResultId)
+                        .ToList();
+
+                currentPage = 1;
+
+                detailsLabel.Text =
+                    currentResults.Count +
+                    " submitted results";
+
+                UpdateCardTitle(
+                    scoresCard,
+                    "Student Scores",
+                    "Student Scores - " +
+                    GetSectionName());
+
+                UpdateStats();
+
+                DisplayPage();
+            }
+            catch (Exception ex)
+            {
+                ClearResults();
+
+                MessageBox.Show(
+                    "Unable to load test results.\n\n" +
+                    ex.Message,
+                    "Database Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+            finally
+            {
+                loading = false;
+            }
+        }
+
+        private void UpdateStats()
+        {
+            int submitted = currentResults.Count;
+
+            double average = submitted == 0
+                ? 0
+                : currentResults.Average(
+                    r => r.Percentage);
+
+            double highest = submitted == 0
+                ? 0
+                : currentResults.Max(
+                    r => r.Percentage);
+
+            double lowest = submitted == 0
+                ? 0
+                : currentResults.Min(
+                    r => r.Percentage);
+
+            int passed = currentResults.Count(
+                r => r.Passed);
+
+            int failed = submitted - passed;
+
+            double passRate = submitted == 0
+                ? 0
+                : passed * 100.0 / submitted;
+
+            string averageText = submitted == 0
+                ? "-"
+                : average.ToString("0.0") + "%";
+
+            string highestText = submitted == 0
+                ? "-"
+                : highest.ToString("0.##") + "%";
+
+            string lowestText = submitted == 0
+                ? "-"
+                : lowest.ToString("0.##") + "%";
+
+            string passRateText = submitted == 0
+                ? "-"
+                : passRate.ToString("0.0") + "%";
+
+            while (statsContainer.Controls.Count > 0)
+            {
+                statsContainer.Controls[0].Dispose();
+            }
+
+            Control stats = UiFactory.Stats(
+                UiFactory.Stat(
+                    "Submitted",
+                    submitted.ToString()),
+
+                UiFactory.Stat(
+                    "Average",
+                    averageText),
+
+                UiFactory.Stat(
+                    "Highest",
+                    highestText,
+                    "Top score",
+                    Theme.SuccessText),
+
+                UiFactory.Stat(
+                    "Lowest",
+                    lowestText,
+                    "Needs intervention",
+                    Theme.DangerText),
+
+                UiFactory.Stat(
+                    "Pass Rate",
+                    passRateText,
+                    passed + " Passed - " +
+                    failed + " Failed"));
+
+            stats.Dock = DockStyle.Fill;
+
+            statsContainer.Controls.Add(stats);
+        }
+
+        private int GetTotalPages()
+        {
+            return Math.Max(
+                1,
+                (int)Math.Ceiling(
+                    currentResults.Count /
+                    (double)PageSize));
+        }
+
+        private object[] GetRowValues(TestResult result)
+        {
+            return new object[]
+            {
+                result.StudentNumber,
+
+                result.StudentName,
+
+                result.RawScore.ToString("0.##") +
+                    " / " +
+                    result.TotalPoints.ToString("0.##"),
+
+                result.Percentage.ToString("0.##") + "%",
+
+                result.LetterGrade,
+
+                result.Passed
+                    ? "Passed"
+                    : "Failed",
+
+                result.SubmittedAt.ToString(
+                    "MMM dd, yyyy hh:mm tt")
+            };
+        }
+
+        private void DisplayPage()
+        {
+            scoresGrid.Rows.Clear();
+
+            int totalPages = GetTotalPages();
+
+            currentPage = Math.Max(
+                1,
+                Math.Min(currentPage, totalPages));
+
+            IEnumerable<TestResult> pageResults =
+                currentResults
+                    .Skip((currentPage - 1) * PageSize)
+                    .Take(PageSize);
+
+            foreach (TestResult result in pageResults)
+            {
+                scoresGrid.Rows.Add(
+                    GetRowValues(result));
+            }
+
+            pageLabel.Text =
+                "Page " + currentPage +
+                " of " + totalPages;
+
+            previousButton.Enabled =
+                currentPage > 1;
+
+            nextButton.Enabled =
+                currentPage < totalPages;
+        }
+
+        private void ClearResults()
+        {
+            currentResults.Clear();
+
+            currentPage = 1;
+
+            detailsLabel.Text = "0 submitted results";
+
+            UpdateStats();
+
+            DisplayPage();
+
+            UpdateCardTitle(
+                scoresCard,
+                "Student Scores",
+                "Student Scores");
+        }
+
+        private void UpdateCardTitle(
+            Control parent,
+            string prefix,
+            string title)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                Label label = control as Label;
+
+                if (label != null &&
+                    label.Text.StartsWith(prefix))
+                {
+                    label.Text = title;
+                    return;
+                }
+
+                if (control.HasChildren)
+                {
+                    UpdateCardTitle(
+                        control,
+                        prefix,
+                        title);
+                }
+            }
+        }
+
+        private string EscapeCsv(object value)
+        {
+            string text =
+                Convert.ToString(value) ?? "";
+
+            // Prevent spreadsheet formula injection.
+            string trimmed = text.TrimStart();
+
+            if (trimmed.StartsWith("=") ||
+                trimmed.StartsWith("+") ||
+                trimmed.StartsWith("-") ||
+                trimmed.StartsWith("@") ||
+                text.StartsWith("\t") ||
+                text.StartsWith("\r") ||
+                text.StartsWith("\n"))
+            {
+                text = "'" + text;
+            }
+
+            return "\"" +
+                text.Replace("\"", "\"\"") +
+                "\"";
         }
 
         private void ExportCsv()
         {
-            using (SaveFileDialog dialog = new SaveFileDialog { Filter = "CSV file (*.csv)|*.csv", FileName = "test-results.csv" })
+            if (currentResults.Count == 0)
             {
-                if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                StringBuilder csv = new StringBuilder();
-                for (int c = 0; c < scoresGrid.Columns.Count; c++) csv.Append((c > 0 ? "," : "") + "\"" + scoresGrid.Columns[c].HeaderText + "\"");
-                csv.AppendLine();
-                foreach (DataGridViewRow row in scoresGrid.Rows)
+                MessageBox.Show(
+                    "There are no results to export.",
+                    "Export Results",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+
+                return;
+            }
+
+            using (SaveFileDialog dialog =
+                new SaveFileDialog
                 {
-                    for (int c = 0; c < scoresGrid.Columns.Count; c++) csv.Append((c > 0 ? "," : "") + "\"" + System.Convert.ToString(row.Cells[c].Value).Replace("\"", "\"\"") + "\"");
-                    csv.AppendLine();
+                    Filter = "CSV file (*.csv)|*.csv",
+                    FileName = "test-results.csv"
+                })
+            {
+                if (dialog.ShowDialog(this) !=
+                    DialogResult.OK)
+                    return;
+
+                try
+                {
+                    StringBuilder csv =
+                        new StringBuilder();
+
+                    // Export column headers.
+                    csv.AppendLine(
+                        string.Join(
+                            ",",
+                            scoresGrid.Columns
+                                .Cast<DataGridViewColumn>()
+                                .Select(c =>
+                                    EscapeCsv(c.HeaderText))));
+
+                    // Export all filtered results,
+                    // not just the current page.
+                    foreach (TestResult result
+                        in currentResults)
+                    {
+                        csv.AppendLine(
+                            string.Join(
+                                ",",
+                                GetRowValues(result)
+                                    .Select(v =>
+                                        EscapeCsv(v))));
+                    }
+
+                    File.WriteAllText(
+                        dialog.FileName,
+                        csv.ToString(),
+                        new UTF8Encoding(true));
+
+                    ShowInfo(
+                        "Results exported successfully.");
                 }
-                File.WriteAllText(dialog.FileName, csv.ToString()); ShowInfo("Results exported successfully.");
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        "Unable to export results.\n\n" +
+                        ex.Message,
+                        "Export Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error);
+                }
             }
         }
     }
