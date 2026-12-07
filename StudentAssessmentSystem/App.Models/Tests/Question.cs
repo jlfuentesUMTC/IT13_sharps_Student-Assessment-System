@@ -1,0 +1,15 @@
+namespace App.Models.Tests
+{
+    public abstract class Question
+    {
+        public int QuestionId { get; set; }
+        public int TopicId { get; set; }
+        public string TopicName { get; set; }
+        public string QuestionText { get; set; }       // RTF text from the editor
+        public string Difficulty { get; set; }         // Easy, Average, Difficult
+        public string CognitiveLevel { get; set; }     // Remember ... Create
+        public double Points { get; set; }
+
+         public abstract bool IsCorrect(int? choiceId);
+     }
+}

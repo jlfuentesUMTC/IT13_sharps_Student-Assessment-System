@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="App.BLL/App.BLL.csproj" Id="14c7c380-2688-4158-8b4f-50948e631692" />
+  <Project Path="App.DAL/App.DAL.csproj" Id="224689df-a1f9-4fce-81fd-a8437f367609" />
+  <Project Path="App.Models/App.Models.csproj" Id="683e84d9-60f6-48b3-8ec4-342a5ce874d1" />
+  <Project Path="App.Tests/App.Tests.csproj" Id="49dfef9a-9056-4a39-bc12-84ed5dd8e776" />
+  <Project Path="App.UI/App.UI.csproj" Id="29a45f0b-9980-4379-bb2a-c8eeacbb446f" />
+</Solution>
