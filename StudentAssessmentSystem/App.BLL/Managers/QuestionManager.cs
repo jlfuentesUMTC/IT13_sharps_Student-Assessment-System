@@ -31,6 +31,25 @@ namespace App.BLL.Managers
             return repository.GetTopics();
         }
 
+        public List<TopicRecord> GetTopics(int subjectId)
+        {
+            return subjectId <= 0 ? new List<TopicRecord>() : repository.GetTopics(subjectId);
+        }
+
+        public int SaveTopic(TopicRecord topic)
+        {
+            if (topic == null) throw new System.ArgumentNullException("topic");
+            if (topic.SubjectId <= 0) throw new System.InvalidOperationException("Select a subject.");
+            if (string.IsNullOrWhiteSpace(topic.Name)) throw new System.InvalidOperationException("Topic name is required.");
+            return repository.SaveTopic(topic);
+        }
+
+        public void DeleteTopic(int topicId)
+        {
+            if (topicId <= 0) throw new System.InvalidOperationException("Select a topic.");
+            repository.DeleteTopic(topicId);
+        }
+
         public int Save(MultipleChoiceQuestion question, int createdBy)
         {
             if (question == null)

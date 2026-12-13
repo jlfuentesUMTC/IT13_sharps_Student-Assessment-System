@@ -71,6 +71,54 @@ namespace App.DAL.Repositories
              return list;
          }
 
+         public List<TopicRecord> GetTopics(int subjectId)
+         {
+             DataTable table = Db.Query(
+                 "SELECT t.TopicId,t.SubjectId,t.Name,t.Description,COUNT(q.QuestionId) AS QuestionCount " +
+                 "FROM Topics t LEFT JOIN Questions q ON q.TopicId=t.TopicId " +
+                 "WHERE t.SubjectId=@subject GROUP BY t.TopicId,t.SubjectId,t.Name,t.Description ORDER BY t.Name",
+                 new SqlParameter("@subject", subjectId));
+             var list = new List<TopicRecord>();
+             foreach (DataRow row in table.Rows)
+                 list.Add(new TopicRecord
+                 {
+                     TopicId = Convert.ToInt32(row["TopicId"]),
+                     SubjectId = Convert.ToInt32(row["SubjectId"]),
+                     Name = Convert.ToString(row["Name"]),
+                     Description = Convert.ToString(row["Description"]),
+                     QuestionCount = Convert.ToInt32(row["QuestionCount"])
+                 });
+             return list;
+         }
+
+         public int SaveTopic(TopicRecord topic)
+         {
+             if (topic.TopicId == 0)
+             {
+                 DataTable result = Db.Query(
+                     "INSERT INTO Topics (SubjectId,Name,Description) OUTPUT INSERTED.TopicId VALUES (@subject,@name,@description)",
+                     new SqlParameter("@subject", topic.SubjectId),
+                     new SqlParameter("@name", topic.Name.Trim()),
+                     new SqlParameter("@description", (object)topic.Description ?? DBNull.Value));
+                 return Convert.ToInt32(result.Rows[0][0]);
+             }
+             Db.Execute(
+                 "UPDATE Topics SET SubjectId=@subject,Name=@name,Description=@description WHERE TopicId=@id",
+                 new SqlParameter("@subject", topic.SubjectId),
+                 new SqlParameter("@name", topic.Name.Trim()),
+                 new SqlParameter("@description", (object)topic.Description ?? DBNull.Value),
+                 new SqlParameter("@id", topic.TopicId));
+             return topic.TopicId;
+         }
+
+         public void DeleteTopic(int topicId)
+         {
+             DataTable references = Db.Query("SELECT COUNT(*) FROM Questions WHERE TopicId=@id", new SqlParameter("@id", topicId));
+             if (Convert.ToInt32(references.Rows[0][0]) > 0)
+                 throw new InvalidOperationException("This topic cannot be deleted because questions already use it.");
+             Db.Execute("DELETE FROM Topics WHERE TopicId=@id", new SqlParameter("@id", topicId));
+         }
+
          public int Save(MultipleChoiceQuestion question, int createdBy)
          {
              using (SqlConnection connection = DbConnectionFactory.Create())
