@@ -1,6 +1,7 @@
 
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
 using App.BLL.Infrastructure;
@@ -21,6 +22,7 @@ namespace App.UI.Forms
 
         private readonly ComboBox testComboBox;
         private readonly ComboBox sectionComboBox;
+        private readonly ComboBox subjectComboBox;
 
         private readonly DataGridView itemsGrid;
         private readonly DataGridView choicesGrid;
@@ -44,6 +46,7 @@ namespace App.UI.Forms
                     "ReportViewerForm"));
 
             // Analysis filters
+            subjectComboBox = UiFactory.Combo("All Subjects");
             testComboBox = UiFactory.Combo("Select Assessment");
             sectionComboBox = UiFactory.Combo("All Sections");
 
@@ -59,6 +62,7 @@ namespace App.UI.Forms
             AddBody(UiFactory.Card(
                 "Analysis Filters",
                 UiFactory.Row(
+                    subjectComboBox,
                     testComboBox,
                     sectionComboBox,
                     responseLabel,
@@ -224,6 +228,12 @@ namespace App.UI.Forms
                 370));
 
             // Events
+            subjectComboBox.SelectedIndexChanged += delegate
+            {
+                if (!loading)
+                    LoadTests();
+            };
+
             testComboBox.SelectedIndexChanged += delegate
             {
                 if (!loading)
@@ -246,6 +256,26 @@ namespace App.UI.Forms
             ClearAnalysis();
 
             // Load database assessments
+            LoadSubjects();
+        }
+
+        private void LoadSubjects()
+        {
+            loading = true;
+            try
+            {
+                subjectComboBox.Items.Clear();
+                subjectComboBox.Items.Add("All Subjects");
+                foreach (LookupItem subject in AppServices.Tests.GetSubjects())
+                    subjectComboBox.Items.Add(subject);
+                subjectComboBox.SelectedIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Unable to load subjects.\n\n" + ex.Message,
+                    "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally { loading = false; }
             LoadTests();
         }
 
@@ -281,8 +311,10 @@ namespace App.UI.Forms
                 testComboBox.DisplayMember = "Title";
                 testComboBox.ValueMember = "TestId";
 
-                testComboBox.DataSource =
-                    AppServices.Tests.GetAll();
+                LookupItem subject = subjectComboBox.SelectedItem as LookupItem;
+                testComboBox.DataSource = AppServices.Tests.GetAll()
+                    .Where(t => subject == null || t.SubjectId == subject.Id)
+                    .ToList();
             }
             catch (Exception ex)
             {

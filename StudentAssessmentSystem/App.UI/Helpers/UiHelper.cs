@@ -39,6 +39,8 @@ namespace App.UI.Helpers
             grid.EnableHeadersVisualStyles = false;
             grid.ColumnHeadersDefaultCellStyle.BackColor = Theme.Background;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = Theme.Muted;
+            grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.Background;
+            grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.Muted;
             grid.ColumnHeadersDefaultCellStyle.Font = Theme.Bold;
             grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
             grid.ColumnHeadersHeight = 34;
