@@ -118,6 +118,7 @@
     <Compile Include="Forms\StudentInformationForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\StudentEditDialog.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Forms\SubjectManagementForm.cs">
       <SubType>Form</SubType>
     </Compile>

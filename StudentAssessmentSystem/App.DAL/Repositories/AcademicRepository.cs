@@ -185,5 +185,110 @@ namespace App.DAL.Repositories
                     "This section has students, a teacher, or assigned tests and cannot be deleted.");
             Db.Execute("DELETE FROM Sections WHERE SectionId=@id", new SqlParameter("@id", sectionId));
         }
+
+        public List<StudentRecord> GetStudents()
+        {
+            DataTable table = Db.Query(
+                "SELECT st.StudentId,st.UserId,st.StudentNumber,st.LastName,st.FirstName,st.MiddleName," +
+                "st.Email,st.ContactNo,st.Address,u.Username,u.FullName," +
+                "STUFF((SELECT ', ' + sec.SectionName FROM SectionStudents ss " +
+                "JOIN Sections sec ON sec.SectionId=ss.SectionId WHERE ss.StudentId=st.StudentId " +
+                "ORDER BY sec.SectionName FOR XML PATH('')),1,2,'') AS SectionName " +
+                "FROM Students st JOIN Users u ON u.UserId=st.UserId ORDER BY st.LastName,st.FirstName");
+            return ToStudents(table);
+        }
+
+        public List<LookupItem> GetAvailableStudentUsers(int? studentId)
+        {
+            DataTable table = Db.Query(
+                "SELECT u.UserId,u.Username + ' - ' + u.FullName AS Name FROM Users u " +
+                "LEFT JOIN Students st ON st.UserId=u.UserId " +
+                "WHERE u.Role='Student' AND u.IsActive=1 AND (st.StudentId IS NULL OR st.StudentId=@student) " +
+                "ORDER BY u.FullName",
+                new SqlParameter("@student", (object)studentId ?? DBNull.Value));
+            var list = new List<LookupItem>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new LookupItem { Id = Convert.ToInt32(row["UserId"]), Name = Convert.ToString(row["Name"]) });
+            return list;
+        }
+
+        public int SaveStudent(StudentRecord student)
+        {
+            SqlParameter[] parameters =
+            {
+                new SqlParameter("@user", student.UserId), new SqlParameter("@number", student.StudentNumber),
+                new SqlParameter("@last", student.LastName), new SqlParameter("@first", student.FirstName),
+                new SqlParameter("@middle", (object)student.MiddleName ?? DBNull.Value),
+                new SqlParameter("@email", (object)student.Email ?? DBNull.Value),
+                new SqlParameter("@contact", (object)student.ContactNo ?? DBNull.Value),
+                new SqlParameter("@address", (object)student.Address ?? DBNull.Value)
+            };
+            if (student.StudentId == 0)
+            {
+                DataTable table = Db.Query(
+                    "INSERT INTO Students (UserId,StudentNumber,LastName,FirstName,MiddleName,Email,ContactNo,Address) " +
+                    "OUTPUT INSERTED.StudentId VALUES (@user,@number,@last,@first,@middle,@email,@contact,@address)", parameters);
+                return Convert.ToInt32(table.Rows[0][0]);
+            }
+            var values = new List<SqlParameter>(parameters) { new SqlParameter("@id", student.StudentId) };
+            Db.Execute("UPDATE Students SET UserId=@user,StudentNumber=@number,LastName=@last,FirstName=@first," +
+                "MiddleName=@middle,Email=@email,ContactNo=@contact,Address=@address WHERE StudentId=@id", values.ToArray());
+            return student.StudentId;
+        }
+
+        public List<StudentRecord> GetEnrolledStudents(int sectionId)
+        {
+            DataTable table = Db.Query(StudentSelect +
+                "JOIN SectionStudents selected ON selected.StudentId=st.StudentId " +
+                "WHERE selected.SectionId=@section ORDER BY st.LastName,st.FirstName",
+                new SqlParameter("@section", sectionId));
+            return ToStudents(table);
+        }
+
+        public List<StudentRecord> GetAvailableStudents(int sectionId)
+        {
+            DataTable table = Db.Query(StudentSelect +
+                "WHERE NOT EXISTS (SELECT 1 FROM SectionStudents selected " +
+                "WHERE selected.StudentId=st.StudentId AND selected.SectionId=@section) " +
+                "ORDER BY st.LastName,st.FirstName",
+                new SqlParameter("@section", sectionId));
+            return ToStudents(table);
+        }
+
+        public void EnrollStudent(int sectionId, int studentId)
+        {
+            Db.Execute("IF NOT EXISTS (SELECT 1 FROM SectionStudents WHERE SectionId=@section AND StudentId=@student) " +
+                "INSERT INTO SectionStudents (SectionId,StudentId) VALUES (@section,@student)",
+                new SqlParameter("@section", sectionId), new SqlParameter("@student", studentId));
+        }
+
+        public void UnenrollStudent(int sectionId, int studentId)
+        {
+            Db.Execute("DELETE FROM SectionStudents WHERE SectionId=@section AND StudentId=@student",
+                new SqlParameter("@section", sectionId), new SqlParameter("@student", studentId));
+        }
+
+        private const string StudentSelect =
+            "SELECT st.StudentId,st.UserId,st.StudentNumber,st.LastName,st.FirstName,st.MiddleName," +
+            "st.Email,st.ContactNo,st.Address,u.Username,u.FullName,NULL AS SectionName " +
+            "FROM Students st JOIN Users u ON u.UserId=st.UserId ";
+
+        private static List<StudentRecord> ToStudents(DataTable table)
+        {
+            var list = new List<StudentRecord>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new StudentRecord
+                {
+                    StudentId = Convert.ToInt32(row["StudentId"]), UserId = Convert.ToInt32(row["UserId"]),
+                    StudentNumber = Convert.ToString(row["StudentNumber"]), LastName = Convert.ToString(row["LastName"]),
+                    FirstName = Convert.ToString(row["FirstName"]), MiddleName = row["MiddleName"] == DBNull.Value ? null : Convert.ToString(row["MiddleName"]),
+                    Email = row["Email"] == DBNull.Value ? null : Convert.ToString(row["Email"]),
+                    ContactNo = row["ContactNo"] == DBNull.Value ? null : Convert.ToString(row["ContactNo"]),
+                    Address = row["Address"] == DBNull.Value ? null : Convert.ToString(row["Address"]),
+                    Username = Convert.ToString(row["Username"]), FullName = Convert.ToString(row["FullName"]),
+                    SectionName = row["SectionName"] == DBNull.Value ? null : Convert.ToString(row["SectionName"])
+                });
+            return list;
+        }
     }
 }

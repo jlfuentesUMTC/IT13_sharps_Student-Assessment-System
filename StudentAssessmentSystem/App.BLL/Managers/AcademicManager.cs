@@ -49,5 +49,20 @@ namespace App.BLL.Managers
             if (id <= 0) throw new InvalidOperationException("Select a section.");
             repository.DeleteSection(id);
         }
+        public List<StudentRecord> GetStudents() { return repository.GetStudents(); }
+        public List<LookupItem> GetAvailableStudentUsers(int? studentId) { return repository.GetAvailableStudentUsers(studentId); }
+        public int SaveStudent(StudentRecord student)
+        {
+            if (student == null) throw new ArgumentNullException("student");
+            if (student.UserId <= 0) throw new InvalidOperationException("Select a linked Student account.");
+            if (string.IsNullOrWhiteSpace(student.StudentNumber)) throw new InvalidOperationException("Student number is required.");
+            if (string.IsNullOrWhiteSpace(student.FirstName) || string.IsNullOrWhiteSpace(student.LastName))
+                throw new InvalidOperationException("First and last names are required.");
+            return repository.SaveStudent(student);
+        }
+        public List<StudentRecord> GetEnrolledStudents(int sectionId) { return repository.GetEnrolledStudents(sectionId); }
+        public List<StudentRecord> GetAvailableStudents(int sectionId) { return repository.GetAvailableStudents(sectionId); }
+        public void EnrollStudent(int sectionId, int studentId) { repository.EnrollStudent(sectionId, studentId); }
+        public void UnenrollStudent(int sectionId, int studentId) { repository.UnenrollStudent(sectionId, studentId); }
     }
 }

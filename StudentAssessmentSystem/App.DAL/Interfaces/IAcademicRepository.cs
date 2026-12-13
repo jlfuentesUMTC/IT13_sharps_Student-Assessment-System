@@ -14,5 +14,12 @@ namespace App.DAL.Interfaces
         List<Section> GetSections();
         int SaveSection(Section section);
         void DeleteSection(int sectionId);
+        List<StudentRecord> GetStudents();
+        List<LookupItem> GetAvailableStudentUsers(int? studentId);
+        int SaveStudent(StudentRecord student);
+        List<StudentRecord> GetEnrolledStudents(int sectionId);
+        List<StudentRecord> GetAvailableStudents(int sectionId);
+        void EnrollStudent(int sectionId, int studentId);
+        void UnenrollStudent(int sectionId, int studentId);
     }
 }
