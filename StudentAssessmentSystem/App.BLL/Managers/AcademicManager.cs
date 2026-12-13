@@ -35,5 +35,19 @@ namespace App.BLL.Managers
             if (id <= 0) throw new InvalidOperationException("Select a subject.");
             repository.DeleteSubject(id);
         }
+        public List<Section> GetSections() { return repository.GetSections(); }
+        public int SaveSection(Section section)
+        {
+            if (section == null) throw new ArgumentNullException("section");
+            if (section.SubjectId <= 0) throw new InvalidOperationException("Select a subject.");
+            if (section.TermId <= 0) throw new InvalidOperationException("Select an academic term.");
+            if (string.IsNullOrWhiteSpace(section.SectionName)) throw new InvalidOperationException("Section name is required.");
+            return repository.SaveSection(section);
+        }
+        public void DeleteSection(int id)
+        {
+            if (id <= 0) throw new InvalidOperationException("Select a section.");
+            repository.DeleteSection(id);
+        }
     }
 }

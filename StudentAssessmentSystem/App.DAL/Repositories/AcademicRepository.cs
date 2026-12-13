@@ -122,5 +122,68 @@ namespace App.DAL.Repositories
             Db.Execute("DELETE FROM Subjects WHERE SubjectId=@id",
                 new SqlParameter("@id", subjectId));
         }
+
+        public List<Section> GetSections()
+        {
+            DataTable table = Db.Query(
+                "SELECT s.SectionId,s.SubjectId,s.TermId,s.SectionName,sub.Code + ' - ' + sub.Title AS SubjectName," +
+                "term.Name + ', ' + term.AcademicYear AS TermName,u.FullName AS TeacherName," +
+                "COUNT(DISTINCT ss.StudentId) AS StudentCount FROM Sections s " +
+                "JOIN Subjects sub ON sub.SubjectId=s.SubjectId " +
+                "JOIN AcademicTerms term ON term.TermId=s.TermId " +
+                "LEFT JOIN TeacherAssignments ta ON ta.SectionId=s.SectionId " +
+                "LEFT JOIN Teachers t ON t.TeacherId=ta.TeacherId " +
+                "LEFT JOIN Users u ON u.UserId=t.UserId " +
+                "LEFT JOIN SectionStudents ss ON ss.SectionId=s.SectionId " +
+                "GROUP BY s.SectionId,s.SubjectId,s.TermId,s.SectionName,sub.Code,sub.Title,term.Name,term.AcademicYear,u.FullName " +
+                "ORDER BY term.AcademicYear DESC,term.Name,s.SectionName");
+            var list = new List<Section>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new Section
+                {
+                    SectionId = Convert.ToInt32(row["SectionId"]),
+                    SubjectId = Convert.ToInt32(row["SubjectId"]),
+                    TermId = Convert.ToInt32(row["TermId"]),
+                    SectionName = Convert.ToString(row["SectionName"]),
+                    SubjectName = Convert.ToString(row["SubjectName"]),
+                    TermName = Convert.ToString(row["TermName"]),
+                    TeacherName = row["TeacherName"] == DBNull.Value ? "Unassigned" : Convert.ToString(row["TeacherName"]),
+                    StudentCount = Convert.ToInt32(row["StudentCount"])
+                });
+            return list;
+        }
+
+        public int SaveSection(Section section)
+        {
+            SqlParameter[] parameters =
+            {
+                new SqlParameter("@subject", section.SubjectId),
+                new SqlParameter("@term", section.TermId),
+                new SqlParameter("@name", section.SectionName)
+            };
+            if (section.SectionId == 0)
+            {
+                DataTable table = Db.Query(
+                    "INSERT INTO Sections (SubjectId,TermId,SectionName) OUTPUT INSERTED.SectionId " +
+                    "VALUES (@subject,@term,@name)", parameters);
+                return Convert.ToInt32(table.Rows[0][0]);
+            }
+            var values = new List<SqlParameter>(parameters) { new SqlParameter("@id", section.SectionId) };
+            Db.Execute("UPDATE Sections SET SubjectId=@subject,TermId=@term,SectionName=@name WHERE SectionId=@id", values.ToArray());
+            return section.SectionId;
+        }
+
+        public void DeleteSection(int sectionId)
+        {
+            DataTable references = Db.Query(
+                "SELECT (SELECT COUNT(*) FROM SectionStudents WHERE SectionId=@id) + " +
+                "(SELECT COUNT(*) FROM TeacherAssignments WHERE SectionId=@id) + " +
+                "(SELECT COUNT(*) FROM TestInstances WHERE SectionId=@id) AS ReferenceCount",
+                new SqlParameter("@id", sectionId));
+            if (Convert.ToInt32(references.Rows[0]["ReferenceCount"]) > 0)
+                throw new InvalidOperationException(
+                    "This section has students, a teacher, or assigned tests and cannot be deleted.");
+            Db.Execute("DELETE FROM Sections WHERE SectionId=@id", new SqlParameter("@id", sectionId));
+        }
     }
 }
