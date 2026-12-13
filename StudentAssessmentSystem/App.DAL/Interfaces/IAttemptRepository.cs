@@ -15,5 +15,6 @@ namespace App.DAL.Interfaces
 
         List<TestResult> GetResults(int testId, int? sectionId);
         List<TestResult> GetResultsForStudent(int studentId);
+        List<TopicPerformance> GetTopicPerformanceForStudent(int studentId);
     }
 }

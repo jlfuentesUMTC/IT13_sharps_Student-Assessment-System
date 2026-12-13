@@ -140,12 +140,30 @@ namespace App.DAL.Repositories
             return ToResults(t);
         }
 
+        public List<TopicPerformance> GetTopicPerformanceForStudent(int studentId)
+        {
+            DataTable table = Db.Query(
+                "SELECT tp.Name AS TopicName, " +
+                "CASE WHEN SUM(tq.Points)=0 THEN 0 ELSE SUM(a.PointsEarned)*100.0/SUM(tq.Points) END AS Percentage " +
+                "FROM StudentAnswers a JOIN TestResults tr ON tr.ResultId=a.ResultId " +
+                "JOIN TestInstances ti ON ti.InstanceId=tr.InstanceId " +
+                "JOIN TestQuestions tq ON tq.TestId=ti.TestId AND tq.QuestionId=a.QuestionId " +
+                "JOIN Questions q ON q.QuestionId=a.QuestionId JOIN Topics tp ON tp.TopicId=q.TopicId " +
+                "WHERE tr.StudentId=@student GROUP BY tp.TopicId,tp.Name ORDER BY tp.Name",
+                new SqlParameter("@student", studentId));
+            var list = new List<TopicPerformance>();
+            foreach (DataRow row in table.Rows) list.Add(new TopicPerformance
+            { TopicName = Convert.ToString(row["TopicName"]), Percentage = Convert.ToDouble(row["Percentage"]) });
+            return list;
+        }
+
         private const string ResultSelect =
             "SELECT tr.ResultId, tr.InstanceId, tr.StudentId, st.StudentNumber, " +
-            "u.FullName AS StudentName, " +
+            "u.FullName AS StudentName, t.Title AS TestTitle, sub.Code AS SubjectCode, t.TestType, " +
             "tr.RawScore, tr.TotalPoints, tr.Percentage, tr.LetterGrade, tr.Passed, tr.StartedAt, " +
             "tr.SubmittedAt FROM TestResults tr " +
             "JOIN TestInstances ti ON ti.InstanceId = tr.InstanceId " +
+            "JOIN Tests t ON t.TestId=ti.TestId JOIN Subjects sub ON sub.SubjectId=t.SubjectId " +
             "JOIN Students st ON st.StudentId = tr.StudentId " +
             "JOIN Users u ON u.UserId = st.UserId ";
 
@@ -169,6 +187,9 @@ namespace App.DAL.Repositories
                     StudentId = Convert.ToInt32(r["StudentId"]),
                     StudentNumber = Convert.ToString(r["StudentNumber"]),
                     StudentName = Convert.ToString(r["StudentName"]),
+                    TestTitle = Convert.ToString(r["TestTitle"]),
+                    SubjectCode = Convert.ToString(r["SubjectCode"]),
+                    TestType = Convert.ToString(r["TestType"]),
                     RawScore = Convert.ToDouble(r["RawScore"]),
                     TotalPoints = Convert.ToDouble(r["TotalPoints"]),
                     Percentage = Convert.ToDouble(r["Percentage"]),

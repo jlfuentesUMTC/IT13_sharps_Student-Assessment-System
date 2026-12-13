@@ -9,6 +9,9 @@ namespace App.Models.Results
         public int StudentId { get; set; }
         public string StudentNumber { get; set; }      // display only
         public string StudentName { get; set; }        // display only
+        public string TestTitle { get; set; }
+        public string SubjectCode { get; set; }
+        public string TestType { get; set; }
         public double RawScore { get; set; }
         public double TotalPoints { get; set; }
         public double Percentage { get; set; }

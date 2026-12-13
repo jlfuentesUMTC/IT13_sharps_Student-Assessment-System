@@ -17,5 +17,6 @@ namespace App.DAL.Interfaces
         List<Section> GetSectionsBySubject(int subjectId);
         int Save(Test test, IList<int> questionIds, int createdBy);
         void Assign(int testId, IList<TestInstance> instances);
+        List<TestScheduleSummary> GetSchedulesForCreator(int userId);
     }
 }

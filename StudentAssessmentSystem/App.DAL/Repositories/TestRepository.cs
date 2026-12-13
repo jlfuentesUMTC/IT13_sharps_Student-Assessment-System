@@ -15,7 +15,7 @@ namespace App.DAL.Repositories
         public List<Test> GetAll()
         {
             DataTable t = Db.Query(
-                "SELECT t.TestId, t.SubjectId, t.Title, " +
+                "SELECT t.TestId, t.SubjectId, t.CreatedBy, t.Title, " +
                 "t.Description, t.TestType, " +
                 "t.DurationMinutes, t.PassingScore, " +
                 "t.Instructions, t.Status, t.UpdatedAt, " +
@@ -34,6 +34,7 @@ namespace App.DAL.Repositories
                 {
                     TestId = Convert.ToInt32(r["TestId"]),
                     SubjectId = Convert.ToInt32(r["SubjectId"]),
+                    CreatedBy = Convert.ToInt32(r["CreatedBy"]),
                     Title = Convert.ToString(r["Title"]),
                     Description = Convert.ToString(r["Description"]),
                     TestType = Convert.ToString(r["TestType"]),
@@ -342,6 +343,25 @@ namespace App.DAL.Repositories
             command.Parameters.AddWithValue("@minutes", test.DurationMinutes);
             command.Parameters.AddWithValue("@passing", test.PassingScore);
             command.Parameters.AddWithValue("@instructions", (object)test.Instructions ?? DBNull.Value);
+        }
+
+        public List<TestScheduleSummary> GetSchedulesForCreator(int userId)
+        {
+            DataTable table = Db.Query(
+                "SELECT t.TestId,t.Title,s.SectionName,ti.StartTime,ti.EndTime,ti.Status " +
+                "FROM TestInstances ti JOIN Tests t ON t.TestId=ti.TestId " +
+                "JOIN Sections s ON s.SectionId=ti.SectionId WHERE t.CreatedBy=@user " +
+                "ORDER BY ti.StartTime DESC",
+                new SqlParameter("@user", userId));
+            var list = new List<TestScheduleSummary>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new TestScheduleSummary
+                {
+                    TestId = Convert.ToInt32(row["TestId"]), Title = Convert.ToString(row["Title"]),
+                    SectionName = Convert.ToString(row["SectionName"]), StartTime = Convert.ToDateTime(row["StartTime"]),
+                    EndTime = Convert.ToDateTime(row["EndTime"]), Status = Convert.ToString(row["Status"])
+                });
+            return list;
         }
     }
 }

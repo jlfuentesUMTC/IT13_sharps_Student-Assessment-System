@@ -61,12 +61,14 @@
     <Compile Include="Results\ItemStatistic.cs" />
     <Compile Include="Results\StudentAnswer.cs" />
     <Compile Include="Results\TestResult.cs" />
+    <Compile Include="Results\TopicPerformance.cs" />
     <Compile Include="Tests\AvailableTest.cs" />
     <Compile Include="Tests\MultipleChoiceQuestion.cs" />
     <Compile Include="Tests\Question.cs" />
     <Compile Include="Tests\QuestionChoice.cs" />
     <Compile Include="Tests\Test.cs" />
     <Compile Include="Tests\TestInstance.cs" />
+    <Compile Include="Tests\TestScheduleSummary.cs" />
     <Compile Include="Users\User.cs" />
     <Compile Include="Users\UserFactory.cs" />
   </ItemGroup>

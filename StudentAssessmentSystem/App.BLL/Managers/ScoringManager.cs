@@ -53,6 +53,12 @@ namespace App.BLL.Managers
             return attempts.GetReviewAnswers(studentId, resultId);
         }
 
+        public List<TopicPerformance> GetTopicPerformance(int studentId)
+        {
+            if (studentId <= 0) return new List<TopicPerformance>();
+            return attempts.GetTopicPerformanceForStudent(studentId) ?? new List<TopicPerformance>();
+        }
+
         public List<StudentAnswer> BuildAnswers(
             IList<MultipleChoiceQuestion> testQuestions,
             IDictionary<int, int> chosen)

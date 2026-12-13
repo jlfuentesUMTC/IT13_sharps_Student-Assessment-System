@@ -121,5 +121,9 @@ namespace App.BLL.Managers
             if (instances.Any(i => i.EndTime <= i.StartTime)) throw new InvalidOperationException("End time must be after start time.");
             tests.Assign(testId, instances);
         }
+        public List<TestScheduleSummary> GetSchedulesForCreator(int userId)
+        {
+            return userId <= 0 ? new List<TestScheduleSummary>() : tests.GetSchedulesForCreator(userId);
+        }
     }
 }
