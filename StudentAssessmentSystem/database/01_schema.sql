@@ -60,7 +60,10 @@ CREATE TABLE Students (
 CREATE TABLE Teachers (
     TeacherId INT IDENTITY(1,1) PRIMARY KEY,
     UserId INT NOT NULL UNIQUE REFERENCES Users(UserId),
-    Department NVARCHAR(50) NULL
+    EmployeeNo NVARCHAR(20) NULL,
+    Department NVARCHAR(50) NULL,
+    Email NVARCHAR(100) NULL,
+    ContactNo NVARCHAR(20) NULL
 );
 
 -- 4. Academic Terms

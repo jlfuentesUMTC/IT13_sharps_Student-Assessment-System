@@ -64,5 +64,24 @@ namespace App.BLL.Managers
         public List<StudentRecord> GetAvailableStudents(int sectionId) { return repository.GetAvailableStudents(sectionId); }
         public void EnrollStudent(int sectionId, int studentId) { repository.EnrollStudent(sectionId, studentId); }
         public void UnenrollStudent(int sectionId, int studentId) { repository.UnenrollStudent(sectionId, studentId); }
+        public List<TeacherRecord> GetTeachers() { return repository.GetTeachers(); }
+        public List<LookupItem> GetAvailableTeacherUsers(int? teacherId) { return repository.GetAvailableTeacherUsers(teacherId); }
+        public int SaveTeacher(TeacherRecord teacher)
+        {
+            if (teacher == null) throw new ArgumentNullException("teacher");
+            if (teacher.UserId <= 0) throw new InvalidOperationException("Select a linked Teacher account.");
+            if (string.IsNullOrWhiteSpace(teacher.Department)) throw new InvalidOperationException("Department is required.");
+            return repository.SaveTeacher(teacher);
+        }
+        public void AssignTeacher(int sectionId, int teacherId)
+        {
+            if (sectionId <= 0 || teacherId <= 0) throw new InvalidOperationException("Select a teacher and section.");
+            repository.AssignTeacher(sectionId, teacherId);
+        }
+        public void UnassignTeacher(int sectionId)
+        {
+            if (sectionId <= 0) throw new InvalidOperationException("Select a section.");
+            repository.UnassignTeacher(sectionId);
+        }
     }
 }

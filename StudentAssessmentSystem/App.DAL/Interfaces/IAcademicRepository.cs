@@ -21,5 +21,10 @@ namespace App.DAL.Interfaces
         List<StudentRecord> GetAvailableStudents(int sectionId);
         void EnrollStudent(int sectionId, int studentId);
         void UnenrollStudent(int sectionId, int studentId);
+        List<TeacherRecord> GetTeachers();
+        List<LookupItem> GetAvailableTeacherUsers(int? teacherId);
+        int SaveTeacher(TeacherRecord teacher);
+        void AssignTeacher(int sectionId, int teacherId);
+        void UnassignTeacher(int sectionId);
     }
 }

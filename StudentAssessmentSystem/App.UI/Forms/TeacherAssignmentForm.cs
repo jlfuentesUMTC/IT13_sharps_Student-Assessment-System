@@ -1,4 +1,9 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
+using App.BLL.Infrastructure;
+using App.Models.Academic;
 using App.UI.Controls;
 using App.UI.Helpers;
 
@@ -6,13 +11,15 @@ namespace App.UI.Forms
 {
     public class TeacherAssignmentForm : PageForm
     {
+        private readonly DataGridView teachers = UiFactory.Grid(new[] { "Name", "Employee No.", "Department", "Email", "Assigned" });
+        private readonly DataGridView sections = UiFactory.Grid(new[] { "Section", "Subject", "Assigned Teacher" });
+        private List<TeacherRecord> teacherRecords = new List<TeacherRecord>();
+        private List<Section> sectionRecords = new List<Section>();
         public TeacherAssignmentForm()
         {
-            SetHeader("Assign Teachers to Sections", "Select a teacher and section, then click Assign or Unassign.", UiFactory.Combo("1st Semester, AY 2026-2027"), UiFactory.Combo("IT 13"));
-            DataGridView teachers = UiFactory.Grid(new[] { "Name", "Department", "Assigned Sections" },
-                new object[] { "Ms. Andrea Santos", "IT Department", 3 }, new object[] { "Engr. Paolo Bautista", "IT Department", 2 }, new object[] { "Prof. Liza Villanueva", "CS Department", 2 });
-            DataGridView sections = UiFactory.Grid(new[] { "Section", "Subject", "Assigned Teacher" },
-                new object[] { "BSIT 1-A", "IT 13", "Ms. Andrea Santos" }, new object[] { "BSIT 1-B", "IT 13", "Ms. Andrea Santos" }, new object[] { "BSIT 1-C", "IT 13", "Ms. Andrea Santos" });
+            SetHeader("Assign Teachers to Sections", "Manage teacher information and save one teacher assignment per section.",
+                UiFactory.Button("Add Teacher", ButtonKind.Primary, delegate { EditTeacher(null); }),
+                UiFactory.Button("Edit Teacher", ButtonKind.Secondary, delegate { EditSelectedTeacher(); }));
 
             teachers.ScrollBars = ScrollBars.Both;
             teachers.Columns[0].FillWeight = 44;
@@ -23,8 +30,8 @@ namespace App.UI.Forms
             sections.Columns[1].FillWeight = 22;
             sections.Columns[2].FillWeight = 50;
 
-            Button assignButton = UiFactory.Button("Assign ->", ButtonKind.Primary);
-            Button unassignButton = UiFactory.Button("<- Unassign");
+            Button assignButton = UiFactory.Button("Assign ->", ButtonKind.Primary, delegate { Assign(); });
+            Button unassignButton = UiFactory.Button("<- Unassign", ButtonKind.Secondary, delegate { Unassign(); });
             assignButton.AutoSize = false;
             unassignButton.AutoSize = false;
             assignButton.Dock = DockStyle.Fill;
@@ -72,8 +79,77 @@ namespace App.UI.Forms
             assignment.Controls.Add(sectionsCard, 2, 0);
             AddBody(assignment);
             AddBody(UiFactory.Card("Current Assignments Summary", UiFactory.Row(
-                UiFactory.Label("BSIT 1-A (42 students)\nMs. Andrea Santos\nAssigned", true), UiFactory.Label("BSIT 1-B (24 students)\nMs. Andrea Santos\nAssigned", true),
-                UiFactory.Label("BSIT 1-C (34 students)\nMs. Andrea Santos\nAssigned", true)), 130));
+                UiFactory.Label("Select a teacher and a section, then use Assign or Unassign.", true)), 100));
+            teachers.CellDoubleClick += delegate { EditSelectedTeacher(); };
+            Load += delegate { LoadData(); };
+        }
+
+        private void LoadData()
+        {
+            try
+            {
+                teacherRecords = AppServices.Academic.GetTeachers();
+                sectionRecords = AppServices.Academic.GetSections();
+                teachers.Rows.Clear(); sections.Rows.Clear();
+                foreach (TeacherRecord teacher in teacherRecords)
+                {
+                    int row = teachers.Rows.Add(teacher.FullName, teacher.EmployeeNo, teacher.Department, teacher.Email, teacher.AssignedSections);
+                    teachers.Rows[row].Tag = teacher.TeacherId;
+                }
+                foreach (Section section in sectionRecords)
+                {
+                    int row = sections.Rows.Add(section.SectionName, section.SubjectName, section.TeacherName);
+                    sections.Rows[row].Tag = section.SectionId;
+                }
+            }
+            catch (Exception ex)
+            {
+                string message = ex.Message.IndexOf("EmployeeNo", StringComparison.OrdinalIgnoreCase) >= 0
+                    ? "Run database/04_feedback_revisions.sql against the development database first."
+                    : ex.Message;
+                ShowError("Unable to load teacher management.\n\n" + message);
+            }
+        }
+
+        private TeacherRecord SelectedTeacher()
+        {
+            if (teachers.CurrentRow == null || teachers.CurrentRow.Tag == null) return null;
+            return teacherRecords.Find(t => t.TeacherId == Convert.ToInt32(teachers.CurrentRow.Tag));
+        }
+        private Section SelectedSection()
+        {
+            if (sections.CurrentRow == null || sections.CurrentRow.Tag == null) return null;
+            return sectionRecords.Find(s => s.SectionId == Convert.ToInt32(sections.CurrentRow.Tag));
+        }
+        private void EditSelectedTeacher()
+        {
+            TeacherRecord teacher = SelectedTeacher(); if (teacher == null) { ShowError("Select a teacher."); return; }
+            EditTeacher(teacher);
+        }
+        private void EditTeacher(TeacherRecord teacher)
+        {
+            try
+            {
+                using (var dialog = new TeacherEditDialog(teacher,
+                    AppServices.Academic.GetAvailableTeacherUsers(teacher == null ? (int?)null : teacher.TeacherId).ToArray()))
+                    if (dialog.ShowDialog(this) == DialogResult.OK)
+                    { AppServices.Academic.SaveTeacher(dialog.Edited); ShowInfo("Teacher saved."); LoadData(); }
+            }
+            catch (Exception ex) { ShowError("Unable to save teacher.\n\n" + ex.Message); }
+        }
+        private void Assign()
+        {
+            TeacherRecord teacher = SelectedTeacher(); Section section = SelectedSection();
+            if (teacher == null || section == null) { ShowError("Select a teacher and section."); return; }
+            try { AppServices.Academic.AssignTeacher(section.SectionId, teacher.TeacherId); ShowInfo("Teacher assigned."); LoadData(); }
+            catch (Exception ex) { ShowError("Unable to assign teacher.\n\n" + ex.Message); }
+        }
+        private void Unassign()
+        {
+            Section section = SelectedSection(); if (section == null) { ShowError("Select a section."); return; }
+            if (!Confirm("Remove the teacher assignment from " + section.SectionName + "?")) return;
+            try { AppServices.Academic.UnassignTeacher(section.SectionId); ShowInfo("Teacher unassigned."); LoadData(); }
+            catch (Exception ex) { ShowError("Unable to unassign teacher.\n\n" + ex.Message); }
         }
     }
 }

@@ -131,6 +131,7 @@
     <Compile Include="Forms\TeacherAssignmentForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\TeacherEditDialog.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Forms\TeacherDashboardForm.cs">
       <SubType>Form</SubType>
     </Compile>

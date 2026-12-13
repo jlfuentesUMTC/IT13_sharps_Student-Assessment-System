@@ -290,5 +290,77 @@ namespace App.DAL.Repositories
                 });
             return list;
         }
+
+        public List<TeacherRecord> GetTeachers()
+        {
+            DataTable table = Db.Query(
+                "SELECT t.TeacherId,t.UserId,u.FullName,u.Username,t.EmployeeNo,t.Department,t.Email,t.ContactNo," +
+                "COUNT(ta.SectionId) AS AssignedSections FROM Teachers t JOIN Users u ON u.UserId=t.UserId " +
+                "LEFT JOIN TeacherAssignments ta ON ta.TeacherId=t.TeacherId " +
+                "GROUP BY t.TeacherId,t.UserId,u.FullName,u.Username,t.EmployeeNo,t.Department,t.Email,t.ContactNo " +
+                "ORDER BY u.FullName");
+            var list = new List<TeacherRecord>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new TeacherRecord
+                {
+                    TeacherId = Convert.ToInt32(row["TeacherId"]), UserId = Convert.ToInt32(row["UserId"]),
+                    FullName = Convert.ToString(row["FullName"]), Username = Convert.ToString(row["Username"]),
+                    EmployeeNo = row["EmployeeNo"] == DBNull.Value ? null : Convert.ToString(row["EmployeeNo"]),
+                    Department = row["Department"] == DBNull.Value ? null : Convert.ToString(row["Department"]),
+                    Email = row["Email"] == DBNull.Value ? null : Convert.ToString(row["Email"]),
+                    ContactNo = row["ContactNo"] == DBNull.Value ? null : Convert.ToString(row["ContactNo"]),
+                    AssignedSections = Convert.ToInt32(row["AssignedSections"])
+                });
+            return list;
+        }
+
+        public List<LookupItem> GetAvailableTeacherUsers(int? teacherId)
+        {
+            DataTable table = Db.Query(
+                "SELECT u.UserId,u.Username + ' - ' + u.FullName AS Name FROM Users u " +
+                "LEFT JOIN Teachers t ON t.UserId=u.UserId " +
+                "WHERE u.Role='Teacher' AND u.IsActive=1 AND (t.TeacherId IS NULL OR t.TeacherId=@teacher) ORDER BY u.FullName",
+                new SqlParameter("@teacher", (object)teacherId ?? DBNull.Value));
+            var list = new List<LookupItem>();
+            foreach (DataRow row in table.Rows) list.Add(new LookupItem
+            { Id = Convert.ToInt32(row["UserId"]), Name = Convert.ToString(row["Name"]) });
+            return list;
+        }
+
+        public int SaveTeacher(TeacherRecord teacher)
+        {
+            SqlParameter[] parameters =
+            {
+                new SqlParameter("@user", teacher.UserId),
+                new SqlParameter("@employee", (object)teacher.EmployeeNo ?? DBNull.Value),
+                new SqlParameter("@department", (object)teacher.Department ?? DBNull.Value),
+                new SqlParameter("@email", (object)teacher.Email ?? DBNull.Value),
+                new SqlParameter("@contact", (object)teacher.ContactNo ?? DBNull.Value)
+            };
+            if (teacher.TeacherId == 0)
+            {
+                DataTable table = Db.Query(
+                    "INSERT INTO Teachers (UserId,EmployeeNo,Department,Email,ContactNo) OUTPUT INSERTED.TeacherId " +
+                    "VALUES (@user,@employee,@department,@email,@contact)", parameters);
+                return Convert.ToInt32(table.Rows[0][0]);
+            }
+            var values = new List<SqlParameter>(parameters) { new SqlParameter("@id", teacher.TeacherId) };
+            Db.Execute("UPDATE Teachers SET UserId=@user,EmployeeNo=@employee,Department=@department,Email=@email,ContactNo=@contact " +
+                "WHERE TeacherId=@id", values.ToArray());
+            return teacher.TeacherId;
+        }
+
+        public void AssignTeacher(int sectionId, int teacherId)
+        {
+            Db.Execute("DELETE FROM TeacherAssignments WHERE SectionId=@section; " +
+                "INSERT INTO TeacherAssignments (SectionId,TeacherId) VALUES (@section,@teacher)",
+                new SqlParameter("@section", sectionId), new SqlParameter("@teacher", teacherId));
+        }
+
+        public void UnassignTeacher(int sectionId)
+        {
+            Db.Execute("DELETE FROM TeacherAssignments WHERE SectionId=@section",
+                new SqlParameter("@section", sectionId));
+        }
     }
 }
