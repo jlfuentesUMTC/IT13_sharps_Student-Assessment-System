@@ -26,5 +26,21 @@ namespace App.BLL.Managers
             if (userId <= 0) throw new InvalidOperationException("Select a user.");
             repository.Deactivate(userId);
         }
+
+        public void ChangePassword(int userId, string username, string currentPassword, string newPassword)
+        {
+            if (userId <= 0 || string.IsNullOrWhiteSpace(username))
+                throw new InvalidOperationException("A valid signed-in user is required.");
+            if (string.IsNullOrEmpty(currentPassword))
+                throw new InvalidOperationException("Enter your current password.");
+            if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 8)
+                throw new InvalidOperationException("New password must be at least 8 characters.");
+
+            User user = repository.GetByUsername(username);
+            if (user == null || user.UserId != userId || !BCrypt.Net.BCrypt.Verify(currentPassword, user.PasswordHash))
+                throw new InvalidOperationException("Current password is incorrect.");
+
+            repository.UpdatePassword(userId, BCrypt.Net.BCrypt.HashPassword(newPassword));
+        }
     }
 }

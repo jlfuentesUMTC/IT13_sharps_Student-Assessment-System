@@ -11,5 +11,6 @@ namespace App.DAL.Interfaces
         List<User> GetAll();
         int Save(User user);
         void Deactivate(int userId);
+        void UpdatePassword(int userId, string passwordHash);
     }
 }

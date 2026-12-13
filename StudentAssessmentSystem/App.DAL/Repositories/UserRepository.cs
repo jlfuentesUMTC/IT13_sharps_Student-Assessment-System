@@ -88,6 +88,14 @@ namespace App.DAL.Repositories
              Db.Execute("UPDATE Users SET IsActive=0 WHERE UserId=@id", new SqlParameter("@id", userId));
          }
 
+         public void UpdatePassword(int userId, string passwordHash)
+         {
+             Db.Execute(
+                 "UPDATE Users SET PasswordHash=@password WHERE UserId=@id AND IsActive=1",
+                 new SqlParameter("@password", passwordHash),
+                 new SqlParameter("@id", userId));
+         }
+
          private static SqlParameter[] UserParameters(User user)
          {
              return new[] { new SqlParameter("@username", user.Username), new SqlParameter("@password", user.PasswordHash),

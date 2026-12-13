@@ -17,6 +17,7 @@ namespace App.BLL.Infrastructure
         public static QuestionManager Questions { get; private set; }
         public static UserManager Users { get; private set; }
         public static AcademicManager Academic { get; private set; }
+        public static DatabaseMaintenanceManager DatabaseMaintenance { get; private set; }
 
         static AppServices()
         {
@@ -36,6 +37,7 @@ namespace App.BLL.Infrastructure
             Questions = new QuestionManager(questions);
             Users = new UserManager(users);
             Academic = new AcademicManager(new AcademicRepository());
+            DatabaseMaintenance = new DatabaseMaintenanceManager();
         }
     }
 }
