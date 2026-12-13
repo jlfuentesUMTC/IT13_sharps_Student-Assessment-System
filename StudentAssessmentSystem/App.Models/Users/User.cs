@@ -1,5 +1,6 @@
 namespace App.Models.Users
 {
+    using System;
     public abstract class User
     {
         public int UserId { get; set; }
@@ -7,6 +8,7 @@ namespace App.Models.Users
         public string PasswordHash { get; set; }
         public string FullName { get; set; }
         public bool IsActive { get; set; }
+        public DateTime? LastLogin { get; set; }
 
          // "Admin", "Teacher" or "Student" (the UI maps this to its own role enum)
          public abstract string RoleName { get; }

@@ -15,6 +15,7 @@ namespace App.BLL.Infrastructure
         public static ItemAnalysisManager ItemAnalysis { get; private set; }
         public static ClassPerformanceManager ClassPerformance { get; private set; }
         public static QuestionManager Questions { get; private set; }
+        public static UserManager Users { get; private set; }
 
         static AppServices()
         {
@@ -32,6 +33,7 @@ namespace App.BLL.Infrastructure
             ItemAnalysis = new ItemAnalysisManager(attempts, questions);
             ClassPerformance = new ClassPerformanceManager(attempts, questions);
             Questions = new QuestionManager(questions);
+            Users = new UserManager(users);
         }
     }
 }

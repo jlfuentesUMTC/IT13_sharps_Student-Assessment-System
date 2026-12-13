@@ -1,27 +1,64 @@
+using System;
+using System.Collections.Generic;
 using System.Windows.Forms;
+using App.BLL.Infrastructure;
+using App.Models.Users;
 using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
     public class UserManagementForm : PageForm
     {
+        private readonly DataGridView users = UiFactory.Grid(new[] { "Username", "Full Name", "Role", "Status", "Last Login" });
+        private List<User> records = new List<User>();
         public UserManagementForm()
         {
             SetHeader("User Accounts", "Manage Admin, Teacher, and Student login accounts for UM Tagum College.");
-            DataGridView users = UiFactory.Grid(new[] { "Username", "Full Name", "Role", "Status", "Last Login", "Actions" },
-                new object[] { "carlo.reyes", "Carlo Reyes", "Admin", "Active", "Today 10:18 AM", "Edit" },
-                new object[] { "andrea.santos", "Ms. Andrea Santos", "Teacher", "Active", "Today 10:42 AM", "Edit" },
-                new object[] { "2026-01452", "Miguel Torres", "Student", "Active", "Today 10:43 AM", "Edit" },
-                new object[] { "2026-01488", "Patricia Abad", "Student", "Active", "Yesterday", "Edit" },
-                new object[] { "rafael.dizon", "Rafael Dizon", "Teacher", "Inactive", "Nov 10, 2026", "Edit" });
-            Control list = UiFactory.Stack(UiFactory.Row(UiFactory.TextBox("Search users...", 220), UiFactory.Combo("All Roles", "Admin", "Teacher", "Student"),
-                UiFactory.Combo("All Status", "Active", "Inactive")), UiFactory.Row(UiFactory.Button("Add User", ButtonKind.Primary), UiFactory.Button("Edit"),
-                UiFactory.Button("Deactivate", ButtonKind.Danger), UiFactory.Button("Reset Password")), users);
-            CheckBox active = new CheckBox { Text = "Active account", Checked = true, AutoSize = true };
-            Control editor = UiFactory.Stack(UiFactory.Field("Username", UiFactory.TextBox("carlo.reyes")), UiFactory.Field("Full name", UiFactory.TextBox("Carlo Reyes")),
-                UiFactory.Field("Role", UiFactory.Combo("Admin", "Teacher", "Student")), active,
-                UiFactory.Row(UiFactory.Button("Cancel"), UiFactory.Button("Save User", ButtonKind.Primary)));
-            AddBody(UiFactory.TwoColumns(UiFactory.Card("Users", list), UiFactory.Card("Edit User", editor), 70F, 480));
+            Control list = UiFactory.Stack(UiFactory.Row(
+                UiFactory.Button("Add User", ButtonKind.Primary, delegate { EditUser(null); }),
+                UiFactory.Button("Edit", ButtonKind.Secondary, delegate { EditSelected(); }),
+                UiFactory.Button("Deactivate", ButtonKind.Danger, delegate { DeactivateSelected(); })), users);
+            AddBody(UiFactory.Card("Users", list, 500));
+            users.CellDoubleClick += delegate { EditSelected(); };
+            Load += delegate { LoadUsers(); };
+        }
+
+        private void LoadUsers()
+        {
+            try
+            {
+                records = AppServices.Users.GetAll(); users.Rows.Clear();
+                foreach (User user in records)
+                {
+                    int row = users.Rows.Add(user.Username, user.FullName, user.RoleName,
+                        user.IsActive ? "Active" : "Inactive", user.LastLogin.HasValue ? user.LastLogin.Value.ToString("g") : "Never");
+                    users.Rows[row].Tag = user.UserId;
+                }
+            }
+            catch (Exception ex) { ShowError("Unable to load users.\n\n" + ex.Message); }
+        }
+
+        private User SelectedUser()
+        {
+            if (users.CurrentRow == null || users.CurrentRow.Tag == null) return null;
+            return records.Find(u => u.UserId == Convert.ToInt32(users.CurrentRow.Tag));
+        }
+
+        private void EditSelected() { User user = SelectedUser(); if (user == null) { ShowError("Select a user."); return; } EditUser(user); }
+        private void EditUser(User user)
+        {
+            using (var dialog = new UserEditDialog(user))
+                if (dialog.ShowDialog(this) == DialogResult.OK)
+                    try { AppServices.Users.Save(dialog.Edited, dialog.NewPassword); ShowInfo("User saved."); LoadUsers(); }
+                    catch (Exception ex) { ShowError("Unable to save user.\n\n" + ex.Message); }
+        }
+
+        private void DeactivateSelected()
+        {
+            User user = SelectedUser(); if (user == null) { ShowError("Select a user."); return; }
+            if (!Confirm("Deactivate " + user.Username + "?")) return;
+            try { AppServices.Users.Deactivate(user.UserId); ShowInfo("User deactivated."); LoadUsers(); }
+            catch (Exception ex) { ShowError("Unable to deactivate user.\n\n" + ex.Message); }
         }
     }
 }
