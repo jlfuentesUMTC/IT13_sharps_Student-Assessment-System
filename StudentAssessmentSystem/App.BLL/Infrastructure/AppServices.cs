@@ -18,6 +18,7 @@ namespace App.BLL.Infrastructure
         public static UserManager Users { get; private set; }
         public static AcademicManager Academic { get; private set; }
         public static DatabaseMaintenanceManager DatabaseMaintenance { get; private set; }
+        public static AssessmentConfigurationManager Configuration { get; private set; }
 
         static AppServices()
         {
@@ -25,15 +26,17 @@ namespace App.BLL.Infrastructure
             IQuestionRepository questions = new QuestionRepository();
             ITestRepository tests = new TestRepository();
             IAttemptRepository attempts = new AttemptRepository();
+            IConfigurationRepository configuration = new ConfigurationRepository();
 
             // Existing authentication
             Auth = new AuthManager(users);
 
             // Assessment and statistical services
             Tests = new TestManager(tests, questions);
-            Scoring = new ScoringManager(questions, attempts);
-            ItemAnalysis = new ItemAnalysisManager(attempts, questions);
-            ClassPerformance = new ClassPerformanceManager(attempts, questions);
+            Configuration = new AssessmentConfigurationManager(configuration);
+            Scoring = new ScoringManager(questions, attempts, Configuration);
+            ItemAnalysis = new ItemAnalysisManager(attempts, questions, Configuration);
+            ClassPerformance = new ClassPerformanceManager(attempts, questions, Configuration);
             Questions = new QuestionManager(questions);
             Users = new UserManager(users);
             Academic = new AcademicManager(new AcademicRepository());

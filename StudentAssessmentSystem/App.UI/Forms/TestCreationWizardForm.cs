@@ -77,6 +77,9 @@ namespace App.UI.Forms
         {
             try
             {
+                passingBox.Value = System.Math.Max(passingBox.Minimum,
+                    System.Math.Min(passingBox.Maximum,
+                        Convert.ToDecimal(AppServices.Configuration.GetSettings().PassingScore)));
                 foreach (LookupItem subject in AppServices.Tests.GetSubjects()) subjectBox.Items.Add(subject);
                 if (subjectBox.Items.Count > 0) subjectBox.SelectedIndex = 0;
                 questions = AppServices.Questions.GetAll();

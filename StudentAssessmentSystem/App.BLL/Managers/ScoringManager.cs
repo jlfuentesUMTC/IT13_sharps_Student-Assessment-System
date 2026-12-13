@@ -12,16 +12,19 @@ namespace App.BLL.Managers
     {
         private readonly IQuestionRepository questions;
         private readonly IAttemptRepository attempts;
+        private readonly AssessmentConfigurationManager configuration;
 
         private readonly ScoreCalculator calculator =
             new ScoreCalculator();
 
         public ScoringManager(
             IQuestionRepository questions,
-            IAttemptRepository attempts)
+            IAttemptRepository attempts,
+            AssessmentConfigurationManager configuration = null)
         {
             this.questions = questions;
             this.attempts = attempts;
+            this.configuration = configuration;
         }
 
         public List<TestResult> GetStudentResults(int studentId)
@@ -107,7 +110,7 @@ namespace App.BLL.Managers
                 raw,
                 total,
                 passingPercent,
-                GradeScale.Default());
+                configuration == null ? GradeScale.Default() : configuration.BuildGradeScale());
 
             var result = new TestResult
             {

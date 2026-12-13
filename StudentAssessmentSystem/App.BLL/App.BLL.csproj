@@ -69,6 +69,7 @@
     <Compile Include="Managers\UserManager.cs" />
     <Compile Include="Managers\AcademicManager.cs" />
     <Compile Include="Managers\DatabaseMaintenanceManager.cs" />
+    <Compile Include="Managers\AssessmentConfigurationManager.cs" />
     <Compile Include="Managers\ScoringManager.cs" />
     <Compile Include="Managers\TestManager.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />

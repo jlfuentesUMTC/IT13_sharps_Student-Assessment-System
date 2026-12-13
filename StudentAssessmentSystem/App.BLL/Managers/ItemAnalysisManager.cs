@@ -12,23 +12,23 @@ namespace App.BLL.Managers
     {
         private readonly IAttemptRepository attempts;
         private readonly IQuestionRepository questions;
-
-        private readonly ItemAnalyzer analyzer =
-            new ItemAnalyzer();
+        private readonly AssessmentConfigurationManager configuration;
 
         public ItemAnalysisManager(
             IAttemptRepository attempts,
-            IQuestionRepository questions)
+            IQuestionRepository questions,
+            AssessmentConfigurationManager configuration = null)
         {
             this.attempts = attempts;
             this.questions = questions;
+            this.configuration = configuration;
         }
 
         public ItemAnalysisResult Analyze(
             int testId,
             int? sectionId)
         {
-            ItemAnalysisResult result = analyzer.Analyze(
+            ItemAnalysisResult result = CreateAnalyzer().Analyze(
                 attempts.GetResponses(testId, sectionId));
 
             List<MultipleChoiceQuestion> order =
@@ -64,7 +64,7 @@ namespace App.BLL.Managers
                 .ToList();
 
             List<ChoiceStatistic> stats =
-                analyzer.AnalyzeChoices(
+                CreateAnalyzer().AnalyzeChoices(
                     responses,
                     questionId,
                     ids,
@@ -77,6 +77,11 @@ namespace App.BLL.Managers
             }
 
             return stats;
+        }
+
+        private ItemAnalyzer CreateAnalyzer()
+        {
+            return configuration == null ? new ItemAnalyzer() : new ItemAnalyzer(configuration.BuildAnalysisSettings());
         }
     }
 }

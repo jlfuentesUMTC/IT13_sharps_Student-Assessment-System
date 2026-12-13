@@ -55,6 +55,7 @@
     <Compile Include="Academic\StudentRecord.cs" />
     <Compile Include="Academic\TeacherRecord.cs" />
     <Compile Include="Academic\TopicRecord.cs" />
+    <Compile Include="Academic\AssessmentConfiguration.cs" />
     <Compile Include="Results\ChoiceStatistic.cs" />
     <Compile Include="Results\ClassPerformanceView.cs" />
     <Compile Include="Results\ItemAnalysisResult.cs" />

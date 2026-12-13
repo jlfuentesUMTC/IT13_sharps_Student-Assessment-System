@@ -11,16 +11,19 @@ namespace App.BLL.Managers
     {
         private readonly IAttemptRepository attempts;
         private readonly IQuestionRepository questions;
+        private readonly AssessmentConfigurationManager configuration;
 
         private readonly ClassStatistics stats =
             new ClassStatistics();
 
         public ClassPerformanceManager(
             IAttemptRepository attempts,
-            IQuestionRepository questions = null)
+            IQuestionRepository questions = null,
+            AssessmentConfigurationManager configuration = null)
         {
             this.attempts = attempts;
             this.questions = questions;
+            this.configuration = configuration;
         }
 
         public List<TestResult> GetResults(
@@ -42,7 +45,7 @@ namespace App.BLL.Managers
                 .Select(r => r.Percentage)
                 .ToList();
 
-            GradeScale scale = GradeScale.Default();
+            GradeScale scale = configuration == null ? GradeScale.Default() : configuration.BuildGradeScale();
 
             var view = new ClassPerformanceView
             {

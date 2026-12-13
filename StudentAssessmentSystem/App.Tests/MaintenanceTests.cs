@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using App.BLL.Managers;
 using App.DAL.Interfaces;
+using App.Models.Academic;
 using App.Models.Users;
 using NUnit.Framework;
 
@@ -61,6 +62,41 @@ namespace App.Tests
             });
         }
 
+        [Test]
+        public void GradeScale_RejectsOverlappingRanges()
+        {
+            var manager = new AssessmentConfigurationManager(new FakeConfigurationRepository());
+            Assert.Throws<InvalidOperationException>(delegate
+            {
+                manager.SaveGradeScale(new List<GradeScaleRecord>
+                {
+                    new GradeScaleRecord { Letter = "A", MinPercent = 90, MaxPercent = 100 },
+                    new GradeScaleRecord { Letter = "B", MinPercent = 80, MaxPercent = 95 },
+                    new GradeScaleRecord { Letter = "F", MinPercent = 0, MaxPercent = 79.99 }
+                });
+            });
+        }
+
+        [Test]
+        public void AnalysisSettings_RejectInvalidThresholdOrder()
+        {
+            var manager = new AssessmentConfigurationManager(new FakeConfigurationRepository());
+            Assert.Throws<InvalidOperationException>(delegate
+            {
+                manager.SaveSettings(new AssessmentRuleSettings
+                {
+                    PassingScore = 75,
+                    GroupFraction = 0.27,
+                    MinResponses = 30,
+                    DifficultBelow = 0.25,
+                    EasyAbove = 0.75,
+                    VeryGoodFrom = 0.30,
+                    GoodFrom = 0.40,
+                    MarginalFrom = 0.20
+                });
+            });
+        }
+
         private sealed class FakeUserRepository : IUserRepository
         {
             public User User { get; private set; }
@@ -89,6 +125,14 @@ namespace App.Tests
                 if (User == null || User.UserId != userId) throw new InvalidOperationException();
                 UpdatedHash = passwordHash;
             }
+        }
+
+        private sealed class FakeConfigurationRepository : IConfigurationRepository
+        {
+            public List<GradeScaleRecord> GetGradeScale() { return new List<GradeScaleRecord>(); }
+            public AssessmentRuleSettings GetSettings() { return new AssessmentRuleSettings(); }
+            public void SaveGradeScale(IList<GradeScaleRecord> ranges) { }
+            public void SaveSettings(AssessmentRuleSettings settings) { }
         }
     }
 }
