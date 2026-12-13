@@ -59,5 +59,68 @@ namespace App.DAL.Repositories
             return new[] { new SqlParameter("@name", term.Name), new SqlParameter("@year", term.AcademicYear),
                 new SqlParameter("@start", term.StartDate.Date), new SqlParameter("@end", term.EndDate.Date) };
         }
+
+        public List<Subject> GetSubjects()
+        {
+            DataTable table = Db.Query(
+                "SELECT SubjectId,Code,Title,Description,Units FROM Subjects ORDER BY Code");
+            var list = new List<Subject>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new Subject
+                {
+                    SubjectId = Convert.ToInt32(row["SubjectId"]),
+                    Code = Convert.ToString(row["Code"]),
+                    Title = Convert.ToString(row["Title"]),
+                    Description = row["Description"] == DBNull.Value
+                        ? null : Convert.ToString(row["Description"]),
+                    Units = Convert.ToInt32(row["Units"])
+                });
+            return list;
+        }
+
+        public int SaveSubject(Subject subject)
+        {
+            SqlParameter[] parameters =
+            {
+                new SqlParameter("@code", subject.Code),
+                new SqlParameter("@title", subject.Title),
+                new SqlParameter("@description", (object)subject.Description ?? DBNull.Value),
+                new SqlParameter("@units", subject.Units)
+            };
+
+            if (subject.SubjectId == 0)
+            {
+                DataTable table = Db.Query(
+                    "INSERT INTO Subjects (Code,Title,Description,Units) " +
+                    "OUTPUT INSERTED.SubjectId VALUES (@code,@title,@description,@units)",
+                    parameters);
+                return Convert.ToInt32(table.Rows[0][0]);
+            }
+
+            var values = new List<SqlParameter>(parameters)
+            {
+                new SqlParameter("@id", subject.SubjectId)
+            };
+            Db.Execute(
+                "UPDATE Subjects SET Code=@code,Title=@title,Description=@description,Units=@units " +
+                "WHERE SubjectId=@id",
+                values.ToArray());
+            return subject.SubjectId;
+        }
+
+        public void DeleteSubject(int subjectId)
+        {
+            DataTable references = Db.Query(
+                "SELECT " +
+                "(SELECT COUNT(*) FROM Sections WHERE SubjectId=@id) + " +
+                "(SELECT COUNT(*) FROM Topics WHERE SubjectId=@id) + " +
+                "(SELECT COUNT(*) FROM Tests WHERE SubjectId=@id) AS ReferenceCount",
+                new SqlParameter("@id", subjectId));
+            if (Convert.ToInt32(references.Rows[0]["ReferenceCount"]) > 0)
+                throw new InvalidOperationException(
+                    "This subject is already used by sections, topics, or tests and cannot be deleted.");
+            Db.Execute("DELETE FROM Subjects WHERE SubjectId=@id",
+                new SqlParameter("@id", subjectId));
+        }
     }
 }

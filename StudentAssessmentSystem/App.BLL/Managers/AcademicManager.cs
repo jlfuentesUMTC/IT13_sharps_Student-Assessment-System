@@ -18,5 +18,22 @@ namespace App.BLL.Managers
             return repository.SaveTerm(term);
         }
         public void SetCurrentTerm(int id) { if (id <= 0) throw new InvalidOperationException("Select a term."); repository.SetCurrentTerm(id); }
+        public List<Subject> GetSubjects() { return repository.GetSubjects(); }
+        public int SaveSubject(Subject subject)
+        {
+            if (subject == null) throw new ArgumentNullException("subject");
+            if (string.IsNullOrWhiteSpace(subject.Code))
+                throw new InvalidOperationException("Subject code is required.");
+            if (string.IsNullOrWhiteSpace(subject.Title))
+                throw new InvalidOperationException("Subject title is required.");
+            if (subject.Units < 1 || subject.Units > 6)
+                throw new InvalidOperationException("Units must be from 1 to 6.");
+            return repository.SaveSubject(subject);
+        }
+        public void DeleteSubject(int id)
+        {
+            if (id <= 0) throw new InvalidOperationException("Select a subject.");
+            repository.DeleteSubject(id);
+        }
     }
 }

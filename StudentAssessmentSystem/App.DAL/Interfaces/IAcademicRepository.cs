@@ -8,5 +8,8 @@ namespace App.DAL.Interfaces
         List<AcademicTerm> GetTerms();
         int SaveTerm(AcademicTerm term);
         void SetCurrentTerm(int termId);
+        List<Subject> GetSubjects();
+        int SaveSubject(Subject subject);
+        void DeleteSubject(int subjectId);
     }
 }
