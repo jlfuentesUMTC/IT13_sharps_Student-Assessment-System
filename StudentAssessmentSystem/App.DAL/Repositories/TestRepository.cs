@@ -76,6 +76,11 @@ namespace App.DAL.Repositories
             return list;
         }
 
+        public List<AvailableTest> GetAvailableForStudent(int studentId)
+        {
+            return GetAvailableTests(studentId);
+        }
+
         public List<AvailableTest> GetAvailableTests(int studentId)
         {
             var list = new List<AvailableTest>();

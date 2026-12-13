@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using App.DAL.Interfaces;
@@ -33,6 +33,14 @@ namespace App.BLL.Managers
         public List<MultipleChoiceQuestion> GetQuestions(int testId)
         {
             return questions.GetByTest(testId);
+        }
+
+        public List<AvailableTest> GetAvailableForStudent(int studentId)
+        {
+            if (studentId <= 0)
+                return new List<AvailableTest>();
+
+            return tests.GetAvailableForStudent(studentId);
         }
 
         public List<AvailableTest> GetAvailableTests(int studentId)
