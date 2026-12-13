@@ -59,10 +59,12 @@
   <ItemGroup>
     <Compile Include="Infrastructure\Db.cs" />
     <Compile Include="Interfaces\IAttemptRepository.cs" />
+    <Compile Include="Interfaces\IAcademicRepository.cs" />
     <Compile Include="Interfaces\IQuestionRepository.cs" />
     <Compile Include="Interfaces\ITestRepository.cs" />
     <Compile Include="Interfaces\IUserRepository.cs" />
     <Compile Include="Repositories\AttemptRepository.cs" />
+    <Compile Include="Repositories\AcademicRepository.cs" />
     <Compile Include="Repositories\QuestionRepository.cs" />
     <Compile Include="Repositories\TestRepository.cs" />
     <Compile Include="Repositories\UserRepository.cs" />

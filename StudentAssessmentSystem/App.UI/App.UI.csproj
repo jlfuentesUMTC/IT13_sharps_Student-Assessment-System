@@ -56,6 +56,7 @@
     <Compile Include="Forms\AcademicTermManagementForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\AcademicTermEditDialog.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Forms\AdminDashboardForm.cs">
       <SubType>Form</SubType>
     </Compile>

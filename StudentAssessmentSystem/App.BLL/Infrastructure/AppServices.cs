@@ -16,6 +16,7 @@ namespace App.BLL.Infrastructure
         public static ClassPerformanceManager ClassPerformance { get; private set; }
         public static QuestionManager Questions { get; private set; }
         public static UserManager Users { get; private set; }
+        public static AcademicManager Academic { get; private set; }
 
         static AppServices()
         {
@@ -34,6 +35,7 @@ namespace App.BLL.Infrastructure
             ClassPerformance = new ClassPerformanceManager(attempts, questions);
             Questions = new QuestionManager(questions);
             Users = new UserManager(users);
+            Academic = new AcademicManager(new AcademicRepository());
         }
     }
 }
