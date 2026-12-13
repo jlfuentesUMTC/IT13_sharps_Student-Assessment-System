@@ -123,7 +123,19 @@ namespace App.BLL.Managers
         }
         public List<TestScheduleSummary> GetSchedulesForCreator(int userId)
         {
-            return userId <= 0 ? new List<TestScheduleSummary>() : tests.GetSchedulesForCreator(userId);
+            return userId < 0 ? new List<TestScheduleSummary>() : tests.GetSchedulesForCreator(userId);
+        }
+
+        public List<TestSessionStudent> GetSessionStudents(int instanceId)
+        {
+            return instanceId <= 0 ? new List<TestSessionStudent>() : tests.GetSessionStudents(instanceId);
+        }
+
+        public void SetInstanceStatus(int instanceId, string status)
+        {
+            if (instanceId <= 0) throw new InvalidOperationException("Select a scheduled test session.");
+            if (status != "Open" && status != "Closed") throw new InvalidOperationException("The session status must be Open or Closed.");
+            tests.SetInstanceStatus(instanceId, status);
         }
     }
 }

@@ -18,5 +18,7 @@ namespace App.DAL.Interfaces
         int Save(Test test, IList<int> questionIds, int createdBy);
         void Assign(int testId, IList<TestInstance> instances);
         List<TestScheduleSummary> GetSchedulesForCreator(int userId);
+        List<TestSessionStudent> GetSessionStudents(int instanceId);
+        void SetInstanceStatus(int instanceId, string status);
     }
 }

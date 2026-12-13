@@ -71,6 +71,7 @@
     <Compile Include="Tests\Test.cs" />
     <Compile Include="Tests\TestInstance.cs" />
     <Compile Include="Tests\TestScheduleSummary.cs" />
+    <Compile Include="Tests\TestSessionStudent.cs" />
     <Compile Include="Users\User.cs" />
     <Compile Include="Users\UserFactory.cs" />
   </ItemGroup>

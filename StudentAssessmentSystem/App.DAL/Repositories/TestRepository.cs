@@ -348,20 +348,57 @@ namespace App.DAL.Repositories
         public List<TestScheduleSummary> GetSchedulesForCreator(int userId)
         {
             DataTable table = Db.Query(
-                "SELECT t.TestId,t.Title,s.SectionName,ti.StartTime,ti.EndTime,ti.Status " +
+                "SELECT ti.InstanceId,t.TestId,ti.SectionId,t.Title,s.SectionName,ti.StartTime,ti.EndTime,ti.Status, " +
+                "(SELECT COUNT(*) FROM TestQuestions tq WHERE tq.TestId=t.TestId) AS ItemCount, " +
+                "(SELECT COUNT(*) FROM SectionStudents ss WHERE ss.SectionId=ti.SectionId) AS StudentCount, " +
+                "(SELECT COUNT(*) FROM TestResults tr WHERE tr.InstanceId=ti.InstanceId) AS ResultCount " +
                 "FROM TestInstances ti JOIN Tests t ON t.TestId=ti.TestId " +
-                "JOIN Sections s ON s.SectionId=ti.SectionId WHERE t.CreatedBy=@user " +
+                "JOIN Sections s ON s.SectionId=ti.SectionId WHERE (@user=0 OR t.CreatedBy=@user) " +
                 "ORDER BY ti.StartTime DESC",
                 new SqlParameter("@user", userId));
             var list = new List<TestScheduleSummary>();
             foreach (DataRow row in table.Rows)
                 list.Add(new TestScheduleSummary
                 {
-                    TestId = Convert.ToInt32(row["TestId"]), Title = Convert.ToString(row["Title"]),
+                    InstanceId = Convert.ToInt32(row["InstanceId"]), TestId = Convert.ToInt32(row["TestId"]),
+                    SectionId = Convert.ToInt32(row["SectionId"]), Title = Convert.ToString(row["Title"]),
                     SectionName = Convert.ToString(row["SectionName"]), StartTime = Convert.ToDateTime(row["StartTime"]),
-                    EndTime = Convert.ToDateTime(row["EndTime"]), Status = Convert.ToString(row["Status"])
+                    EndTime = Convert.ToDateTime(row["EndTime"]), Status = Convert.ToString(row["Status"]),
+                    ItemCount = Convert.ToInt32(row["ItemCount"]), StudentCount = Convert.ToInt32(row["StudentCount"]),
+                    ResultCount = Convert.ToInt32(row["ResultCount"])
                 });
             return list;
+        }
+
+        public List<TestSessionStudent> GetSessionStudents(int instanceId)
+        {
+            DataTable table = Db.Query(
+                "SELECT st.StudentNumber,u.FullName,CASE WHEN tr.ResultId IS NULL THEN 'Not Started' ELSE 'Submitted' END AS Status, " +
+                "CASE WHEN tr.ResultId IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM StudentAnswers a WHERE a.ResultId=tr.ResultId AND a.ChoiceId IS NOT NULL) END AS AnsweredItems, " +
+                "(SELECT COUNT(*) FROM TestQuestions tq WHERE tq.TestId=ti.TestId) AS TotalItems,tr.SubmittedAt " +
+                "FROM TestInstances ti JOIN SectionStudents ss ON ss.SectionId=ti.SectionId " +
+                "JOIN Students st ON st.StudentId=ss.StudentId JOIN Users u ON u.UserId=st.UserId " +
+                "LEFT JOIN TestResults tr ON tr.InstanceId=ti.InstanceId AND tr.StudentId=st.StudentId " +
+                "WHERE ti.InstanceId=@instance ORDER BY u.FullName",
+                new SqlParameter("@instance", instanceId));
+            var list = new List<TestSessionStudent>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new TestSessionStudent
+                {
+                    StudentNumber = Convert.ToString(row["StudentNumber"]),
+                    StudentName = Convert.ToString(row["FullName"]),
+                    Status = Convert.ToString(row["Status"]),
+                    AnsweredItems = Convert.ToInt32(row["AnsweredItems"]),
+                    TotalItems = Convert.ToInt32(row["TotalItems"]),
+                    SubmittedAt = row["SubmittedAt"] == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(row["SubmittedAt"])
+                });
+            return list;
+        }
+
+        public void SetInstanceStatus(int instanceId, string status)
+        {
+            Db.Execute("UPDATE TestInstances SET Status=@status WHERE InstanceId=@instance",
+                new SqlParameter("@status", status), new SqlParameter("@instance", instanceId));
         }
     }
 }
