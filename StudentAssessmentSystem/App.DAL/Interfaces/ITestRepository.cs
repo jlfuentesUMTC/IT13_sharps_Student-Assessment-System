@@ -11,5 +11,7 @@ namespace App.DAL.Interfaces
         List<Section> GetSectionsForTest(int testId);
 
         List<AvailableTest> GetAvailableTests(int studentId);
+
+        List<AvailableTest> GetAvailableForStudent(int studentId);
     }
 }

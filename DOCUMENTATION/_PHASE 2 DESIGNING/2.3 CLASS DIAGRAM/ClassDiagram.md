@@ -1,6 +1,6 @@
-# Class Diagram
+﻿# Class Diagram
 
-Baseline: a971b88. Source-derived class inventory and selected direct relationships. Split into two views for readability; framework classes are external. Private nested helpers and member signatures are omitted.
+Baseline: a971b88 with Joenard's final documentation and backend compatibility updates. Source-derived class inventory and selected direct relationships. Split into two views for readability; framework classes are external. Private nested helpers are omitted; selected public method signatures are included.
 
 ## Domain, repositories and business logic
 
@@ -30,6 +30,8 @@ classDiagram
     }
     class ITestRepository {
         <<interface>>
+        +GetAvailableForStudent(int studentId) List~AvailableTest~
+        +GetAvailableTests(int studentId) List~AvailableTest~
     }
     class IUserRepository {
         <<interface>>
@@ -46,13 +48,21 @@ classDiagram
     class QuestionRepository
     class ScoreCalculator
     class ScoreResult
-    class ScoringManager
+    class ScoringManager {
+        +GetReviewAnswers(int studentId, int resultId) List~StudentAnswer~
+    }
     class Section
     class StudentAnswer
     class Test
     class TestInstance
-    class TestManager
-    class TestRepository
+    class TestManager {
+        +GetAvailableForStudent(int studentId) List~AvailableTest~
+        +GetAvailableTests(int studentId) List~AvailableTest~
+    }
+    class TestRepository {
+        +GetAvailableForStudent(int studentId) List~AvailableTest~
+        +GetAvailableTests(int studentId) List~AvailableTest~
+    }
     class TestResult
     class User
     class UserFactory
@@ -192,3 +202,4 @@ classDiagram
 ```
 
 The export excludes connection infrastructure and designer files; this diagram does not assert exhaustive private members or database cardinalities. See ERD for relational schema.
+
