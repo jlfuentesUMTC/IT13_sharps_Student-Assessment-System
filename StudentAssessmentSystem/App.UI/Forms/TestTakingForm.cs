@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.IO;
 using System.Windows.Forms;
 using App.BLL.Infrastructure;
 using App.Models.Results;
@@ -19,6 +20,9 @@ namespace App.UI.Forms
 
         private readonly RichTextBox questionLabel =
             new RichTextBox();
+
+        private readonly PictureBox questionImage =
+            new PictureBox();
 
         private readonly FlowLayoutPanel choices =
             new FlowLayoutPanel();
@@ -56,11 +60,16 @@ namespace App.UI.Forms
         private bool submitted;
         private bool rendering;
         private bool expired;
+        private bool warning;
+        private int leaveCount;
 
         public TestTakingForm()
         {
             WindowState = FormWindowState.Maximized;
             FormBorderStyle = FormBorderStyle.None;
+            TopMost = true;
+            ShowInTaskbar = false;
+            ControlBox = false;
             KeyPreview = true;
 
             Shown += delegate
@@ -69,9 +78,11 @@ namespace App.UI.Forms
             };
 
             FormClosing += HandleFormClosing;
+            Deactivate += HandleDeactivate;
 
             FormClosed += delegate
             {
+                KeyboardLock.Disable();
                 examTimer.Stop();
                 examTimer.Dispose();
             };
@@ -174,6 +185,7 @@ namespace App.UI.Forms
                 remaining = deadline - startedAt;
 
                 initialized = true;
+                KeyboardLock.Enable();
 
                 ShowQuestion(0);
 
@@ -259,6 +271,11 @@ namespace App.UI.Forms
             questionLabel.DetectUrls = false;
             questionLabel.TabStop = false;
 
+            questionImage.Dock = DockStyle.Top;
+            questionImage.Height = 160;
+            questionImage.SizeMode = PictureBoxSizeMode.Zoom;
+            questionImage.Visible = false;
+
             choices.Dock = DockStyle.Fill;
             choices.FlowDirection =
                 FlowDirection.TopDown;
@@ -297,6 +314,7 @@ namespace App.UI.Forms
             actions.Dock = DockStyle.Bottom;
 
             left.Controls.Add(choices);
+            left.Controls.Add(questionImage);
             left.Controls.Add(questionLabel);
             left.Controls.Add(actions);
 
@@ -406,6 +424,14 @@ namespace App.UI.Forms
             }
 
             questionLabel.Select(0, 0);
+
+            string imageFile = string.IsNullOrWhiteSpace(question.ImagePath)
+                ? null
+                : Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
+                    "QuestionImages", question.ImagePath);
+            questionImage.ImageLocation = imageFile != null && File.Exists(imageFile)
+                ? imageFile : null;
+            questionImage.Visible = questionImage.ImageLocation != null;
 
             rendering = true;
 
@@ -703,6 +729,7 @@ namespace App.UI.Forms
                 }
 
                 submitted = true;
+                KeyboardLock.Disable();
             }
             catch (Exception ex)
             {
@@ -779,6 +806,41 @@ namespace App.UI.Forms
                 "Examination In Progress",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
+        }
+
+        private void HandleDeactivate(
+            object sender,
+            EventArgs e)
+        {
+            if (!initialized || submitted || submitting ||
+                warning || !Visible)
+            {
+                return;
+            }
+
+            warning = true;
+            leaveCount++;
+
+            Activate();
+
+            MessageBox.Show(
+                this,
+                "Leaving the examination window is not allowed. " +
+                "Warning " + leaveCount + " of 3.",
+                "Examination Security",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+
+            warning = false;
+
+            if (leaveCount < 3 || submitted || submitting)
+                return;
+
+            warningLabel.Visible = true;
+            warningLabel.Text =
+                "Security limit reached. Submitting answers...";
+
+            Finish();
         }
     }
 }

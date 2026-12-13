@@ -9,6 +9,8 @@ namespace App.Models.Tests
         public string Difficulty { get; set; }         // Easy, Average, Difficult
         public string CognitiveLevel { get; set; }     // Remember ... Create
         public double Points { get; set; }
+        public string ImagePath { get; set; }
+        public int CreatedBy { get; set; }
 
          public abstract bool IsCorrect(int? choiceId);
      }

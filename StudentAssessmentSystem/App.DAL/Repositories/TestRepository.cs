@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
 using App.DAL.Infrastructure;
 using App.DAL.Interfaces;
 using App.Models.Academic;
@@ -214,6 +215,133 @@ namespace App.DAL.Repositories
             }
 
             return list;
+        }
+
+        public List<LookupItem> GetSubjects()
+        {
+            DataTable table = Db.Query("SELECT SubjectId, Code + ' - ' + Title AS Name FROM Subjects ORDER BY Code");
+            var list = new List<LookupItem>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new LookupItem { Id = Convert.ToInt32(row["SubjectId"]), Name = Convert.ToString(row["Name"]) });
+            return list;
+        }
+
+        public List<Section> GetSectionsBySubject(int subjectId)
+        {
+            DataTable table = Db.Query(
+                "SELECT s.SectionId, s.SectionName, COUNT(ss.StudentId) AS StudentCount FROM Sections s " +
+                "LEFT JOIN SectionStudents ss ON ss.SectionId=s.SectionId WHERE s.SubjectId=@subject " +
+                "GROUP BY s.SectionId, s.SectionName ORDER BY s.SectionName",
+                new SqlParameter("@subject", subjectId));
+            var list = new List<Section>();
+            foreach (DataRow row in table.Rows)
+                list.Add(new Section { SectionId = Convert.ToInt32(row["SectionId"]), SectionName = Convert.ToString(row["SectionName"]), StudentCount = Convert.ToInt32(row["StudentCount"]) });
+            return list;
+        }
+
+        public int Save(Test test, IList<int> questionIds, int createdBy)
+        {
+            using (SqlConnection connection = DbConnectionFactory.Create())
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        int testId = test.TestId;
+                        if (testId == 0)
+                        {
+                            using (var command = new SqlCommand(
+                                "INSERT INTO Tests (SubjectId, CreatedBy, Title, Description, TestType, DurationMinutes, PassingScore, Instructions, Status) " +
+                                "OUTPUT INSERTED.TestId VALUES (@subject,@createdBy,@title,@description,@type,@minutes,@passing,@instructions,'Draft')",
+                                connection, transaction))
+                            {
+                                AddTestParameters(command, test, createdBy);
+                                testId = Convert.ToInt32(command.ExecuteScalar());
+                            }
+                        }
+                        else
+                        {
+                            using (var command = new SqlCommand(
+                                "UPDATE Tests SET SubjectId=@subject, Title=@title, Description=@description, TestType=@type, DurationMinutes=@minutes, PassingScore=@passing, Instructions=@instructions, UpdatedAt=SYSDATETIME() WHERE TestId=@id",
+                                connection, transaction))
+                            {
+                                AddTestParameters(command, test, createdBy);
+                                command.Parameters.AddWithValue("@id", testId);
+                                command.ExecuteNonQuery();
+                            }
+                            using (var command = new SqlCommand("DELETE FROM TestQuestions WHERE TestId=@id", connection, transaction))
+                            { command.Parameters.AddWithValue("@id", testId); command.ExecuteNonQuery(); }
+                        }
+
+                        int order = 1;
+                        foreach (int questionId in questionIds.Distinct())
+                        {
+                            using (var command = new SqlCommand(
+                                "INSERT INTO TestQuestions (TestId,QuestionId,Points,DisplayOrder) " +
+                                "SELECT @test,QuestionId,Points,@order FROM Questions WHERE QuestionId=@question AND IsActive=1",
+                                connection, transaction))
+                            {
+                                command.Parameters.AddWithValue("@test", testId);
+                                command.Parameters.AddWithValue("@question", questionId);
+                                command.Parameters.AddWithValue("@order", order++);
+                                command.ExecuteNonQuery();
+                            }
+                        }
+                        transaction.Commit();
+                        return testId;
+                    }
+                    catch { transaction.Rollback(); throw; }
+                }
+            }
+        }
+
+        public void Assign(int testId, IList<TestInstance> instances)
+        {
+            using (SqlConnection connection = DbConnectionFactory.Create())
+            {
+                connection.Open();
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        foreach (TestInstance instance in instances)
+                        {
+                            using (var command = new SqlCommand(
+                                "INSERT INTO TestInstances (TestId,SectionId,StartTime,EndTime,RandomizeQuestions,RandomizeChoices,ShowCorrectAnswers,AllowReview,Status) " +
+                                "VALUES (@test,@section,@start,@end,@rq,@rc,@show,@review,@status)", connection, transaction))
+                            {
+                                command.Parameters.AddWithValue("@test", testId);
+                                command.Parameters.AddWithValue("@section", instance.SectionId);
+                                command.Parameters.AddWithValue("@start", instance.StartTime);
+                                command.Parameters.AddWithValue("@end", instance.EndTime);
+                                command.Parameters.AddWithValue("@rq", instance.RandomizeQuestions);
+                                command.Parameters.AddWithValue("@rc", instance.RandomizeChoices);
+                                command.Parameters.AddWithValue("@show", instance.ShowCorrectAnswers);
+                                command.Parameters.AddWithValue("@review", instance.AllowReview);
+                                command.Parameters.AddWithValue("@status", instance.Status);
+                                command.ExecuteNonQuery();
+                            }
+                        }
+                        using (var command = new SqlCommand("UPDATE Tests SET Status='Scheduled', UpdatedAt=SYSDATETIME() WHERE TestId=@id", connection, transaction))
+                        { command.Parameters.AddWithValue("@id", testId); command.ExecuteNonQuery(); }
+                        transaction.Commit();
+                    }
+                    catch { transaction.Rollback(); throw; }
+                }
+            }
+        }
+
+        private static void AddTestParameters(SqlCommand command, Test test, int createdBy)
+        {
+            command.Parameters.AddWithValue("@subject", test.SubjectId);
+            command.Parameters.AddWithValue("@createdBy", createdBy);
+            command.Parameters.AddWithValue("@title", test.Title);
+            command.Parameters.AddWithValue("@description", (object)test.Description ?? DBNull.Value);
+            command.Parameters.AddWithValue("@type", test.TestType);
+            command.Parameters.AddWithValue("@minutes", test.DurationMinutes);
+            command.Parameters.AddWithValue("@passing", test.PassingScore);
+            command.Parameters.AddWithValue("@instructions", (object)test.Instructions ?? DBNull.Value);
         }
     }
 }

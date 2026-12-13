@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
+using System.Linq;
 using App.DAL.Infrastructure;
 using App.DAL.Interfaces;
 using App.Models.Tests;
+using App.Models.Academic;
 
 namespace App.DAL.Repositories
 {
@@ -12,7 +14,7 @@ namespace App.DAL.Repositories
     {
         private const string QuestionColumns =
             "q.QuestionId, q.TopicId, tp.Name AS TopicName, q.QuestionText, q.Difficulty, " +
-            "q.CognitiveLevel";
+            "q.CognitiveLevel, q.ImagePath, q.CreatedBy";
 
          public List<MultipleChoiceQuestion> GetAll()
          {
@@ -41,6 +43,125 @@ namespace App.DAL.Repositories
              return Build(questions, choices);
          }
 
+         public MultipleChoiceQuestion GetById(int questionId)
+         {
+             DataTable questions = Db.Query(
+                 "SELECT " + QuestionColumns + ", q.Points FROM Questions q " +
+                 "JOIN Topics tp ON tp.TopicId = q.TopicId " +
+                 "WHERE q.QuestionId = @id AND q.IsActive = 1",
+                 new SqlParameter("@id", questionId));
+             DataTable choices = Db.Query(
+                 "SELECT ChoiceId, QuestionId, ChoiceText, IsCorrect, DisplayOrder " +
+                 "FROM QuestionChoices WHERE QuestionId = @id ORDER BY DisplayOrder",
+                 new SqlParameter("@id", questionId));
+             return Build(questions, choices).FirstOrDefault();
+         }
+
+         public List<LookupItem> GetTopics()
+         {
+             DataTable table = Db.Query(
+                 "SELECT TopicId, Name FROM Topics ORDER BY Name");
+             var list = new List<LookupItem>();
+             foreach (DataRow row in table.Rows)
+                 list.Add(new LookupItem
+                 {
+                     Id = Convert.ToInt32(row["TopicId"]),
+                     Name = Convert.ToString(row["Name"])
+                 });
+             return list;
+         }
+
+         public int Save(MultipleChoiceQuestion question, int createdBy)
+         {
+             using (SqlConnection connection = DbConnectionFactory.Create())
+             {
+                 connection.Open();
+                 using (SqlTransaction transaction = connection.BeginTransaction())
+                 {
+                     try
+                     {
+                         int questionId = question.QuestionId;
+                         if (questionId == 0)
+                         {
+                             using (var command = new SqlCommand(
+                                 "INSERT INTO Questions (TopicId, CreatedBy, QuestionText, QuestionType, Difficulty, CognitiveLevel, Points, ImagePath, IsActive) " +
+                                 "OUTPUT INSERTED.QuestionId VALUES (@topic, @createdBy, @text, 'MultipleChoice', @difficulty, @cognitive, @points, @image, 1)",
+                                 connection, transaction))
+                             {
+                                 AddQuestionParameters(command, question, createdBy);
+                                 questionId = Convert.ToInt32(command.ExecuteScalar());
+                             }
+                         }
+                         else
+                         {
+                             using (var command = new SqlCommand(
+                                 "UPDATE Questions SET TopicId=@topic, QuestionText=@text, Difficulty=@difficulty, CognitiveLevel=@cognitive, Points=@points, ImagePath=@image " +
+                                 "WHERE QuestionId=@id AND IsActive=1", connection, transaction))
+                             {
+                                 AddQuestionParameters(command, question, createdBy);
+                                 command.Parameters.AddWithValue("@id", questionId);
+                                 if (command.ExecuteNonQuery() != 1)
+                                     throw new InvalidOperationException("The question was not found.");
+                             }
+
+                             using (var command = new SqlCommand(
+                                 "DELETE FROM QuestionChoices WHERE QuestionId=@id",
+                                 connection, transaction))
+                             {
+                                 command.Parameters.AddWithValue("@id", questionId);
+                                 command.ExecuteNonQuery();
+                             }
+                         }
+
+                         foreach (QuestionChoice choice in question.Choices)
+                         {
+                             using (var command = new SqlCommand(
+                                 "INSERT INTO QuestionChoices (QuestionId, ChoiceText, IsCorrect, DisplayOrder) VALUES (@question, @text, @correct, @order)",
+                                 connection, transaction))
+                             {
+                                 command.Parameters.AddWithValue("@question", questionId);
+                                 command.Parameters.AddWithValue("@text", choice.ChoiceText);
+                                 command.Parameters.AddWithValue("@correct", choice.IsCorrect);
+                                 command.Parameters.AddWithValue("@order", choice.DisplayOrder);
+                                 command.ExecuteNonQuery();
+                             }
+                         }
+
+                         transaction.Commit();
+                         return questionId;
+                     }
+                     catch
+                     {
+                         transaction.Rollback();
+                         throw;
+                     }
+                 }
+             }
+         }
+
+         public void Deactivate(int questionId)
+         {
+             Db.Execute(
+                 "UPDATE Questions SET IsActive=0 WHERE QuestionId=@id",
+                 new SqlParameter("@id", questionId));
+         }
+
+         private static void AddQuestionParameters(
+             SqlCommand command,
+             MultipleChoiceQuestion question,
+             int createdBy)
+         {
+             command.Parameters.AddWithValue("@topic", question.TopicId);
+             command.Parameters.AddWithValue("@createdBy", createdBy);
+             command.Parameters.AddWithValue("@text", question.QuestionText);
+             command.Parameters.AddWithValue("@difficulty", question.Difficulty);
+             command.Parameters.AddWithValue("@cognitive", question.CognitiveLevel);
+             command.Parameters.AddWithValue("@points", question.Points);
+             command.Parameters.AddWithValue(
+                 "@image",
+                 (object)question.ImagePath ?? DBNull.Value);
+         }
+
          private static List<MultipleChoiceQuestion> Build(DataTable questions, DataTable choices)
          {
              var list = new List<MultipleChoiceQuestion>();
@@ -55,6 +176,9 @@ namespace App.DAL.Repositories
                      Difficulty = Convert.ToString(r["Difficulty"]),
                      CognitiveLevel = Convert.ToString(r["CognitiveLevel"]),
                      Points = Convert.ToDouble(r["Points"])
+                     ,ImagePath = r["ImagePath"] == DBNull.Value
+                         ? null : Convert.ToString(r["ImagePath"])
+                     ,CreatedBy = Convert.ToInt32(r["CreatedBy"])
                  };
                  foreach (DataRow c in choices.Select("QuestionId = " + q.QuestionId))
                  {

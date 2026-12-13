@@ -13,5 +13,9 @@ namespace App.DAL.Interfaces
         List<AvailableTest> GetAvailableTests(int studentId);
 
         List<AvailableTest> GetAvailableForStudent(int studentId);
+        List<LookupItem> GetSubjects();
+        List<Section> GetSectionsBySubject(int subjectId);
+        int Save(Test test, IList<int> questionIds, int createdBy);
+        void Assign(int testId, IList<TestInstance> instances);
     }
 }

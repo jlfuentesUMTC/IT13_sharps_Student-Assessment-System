@@ -98,5 +98,28 @@ namespace App.BLL.Managers
 
             return GetAvailabilityStatus(test) == "Open";
         }
+
+        public List<LookupItem> GetSubjects() { return tests.GetSubjects(); }
+        public List<Section> GetSectionsBySubject(int subjectId) { return tests.GetSectionsBySubject(subjectId); }
+
+        public int Save(Test test, IList<int> questionIds, int createdBy)
+        {
+            if (test == null) throw new ArgumentNullException("test");
+            if (createdBy <= 0) throw new InvalidOperationException("A valid signed-in user is required.");
+            if (test.SubjectId <= 0) throw new InvalidOperationException("Select a subject.");
+            if (string.IsNullOrWhiteSpace(test.Title)) throw new InvalidOperationException("Test title is required.");
+            if (test.DurationMinutes <= 0) throw new InvalidOperationException("Time limit must be greater than zero.");
+            if (test.PassingScore < 0 || test.PassingScore > 100) throw new InvalidOperationException("Passing score must be from 0 to 100.");
+            if (questionIds == null || questionIds.Count == 0) throw new InvalidOperationException("Select at least one question.");
+            return tests.Save(test, questionIds, createdBy);
+        }
+
+        public void Assign(int testId, IList<TestInstance> instances)
+        {
+            if (testId <= 0) throw new InvalidOperationException("Select a test.");
+            if (instances == null || instances.Count == 0) throw new InvalidOperationException("Select at least one section.");
+            if (instances.Any(i => i.EndTime <= i.StartTime)) throw new InvalidOperationException("End time must be after start time.");
+            tests.Assign(testId, instances);
+        }
     }
 }

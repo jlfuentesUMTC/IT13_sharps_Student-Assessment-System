@@ -49,6 +49,7 @@
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <ItemGroup>
     <Compile Include="Academic\Section.cs" />
+    <Compile Include="Academic\LookupItem.cs" />
     <Compile Include="Results\ChoiceStatistic.cs" />
     <Compile Include="Results\ClassPerformanceView.cs" />
     <Compile Include="Results\ItemAnalysisResult.cs" />

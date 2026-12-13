@@ -30,6 +30,8 @@ namespace App.UI.Helpers
         public AvailableTest SelectedTest { get; set; }
 
         public int? SelectedResultId { get; set; }
+        public int? SelectedQuestionId { get; set; }
+        public int? SelectedTestId { get; set; }
 
         public string Term
         {
@@ -67,6 +69,8 @@ namespace App.UI.Helpers
         {
             SelectedTest = null;
             SelectedResultId = null;
+            SelectedQuestionId = null;
+            SelectedTestId = null;
         }
 
         public void Logout()

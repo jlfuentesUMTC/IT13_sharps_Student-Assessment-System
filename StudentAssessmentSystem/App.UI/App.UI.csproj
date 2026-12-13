@@ -156,6 +156,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Helpers\AppSession.cs" />
+    <Compile Include="Helpers\KeyboardLock.cs" />
     <Compile Include="Helpers\SampleData.cs" />
     <Compile Include="Helpers\Theme.cs" />
     <Compile Include="Helpers\UiFactory.cs" />
