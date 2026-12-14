@@ -13,7 +13,7 @@ namespace App.DAL.Repositories
     public class QuestionRepository : IQuestionRepository
     {
         private const string QuestionColumns =
-            "q.QuestionId, q.TopicId, tp.Name AS TopicName, q.QuestionText, q.Difficulty, " +
+            "q.QuestionId, q.TopicId, tp.SubjectId, tp.Name AS TopicName, q.QuestionText, q.Difficulty, " +
             "q.CognitiveLevel, q.ImagePath, q.CreatedBy";
 
          public List<MultipleChoiceQuestion> GetAll()
@@ -219,6 +219,7 @@ namespace App.DAL.Repositories
                  {
                      QuestionId = Convert.ToInt32(r["QuestionId"]),
                      TopicId = Convert.ToInt32(r["TopicId"]),
+                     SubjectId = Convert.ToInt32(r["SubjectId"]),
                      TopicName = Convert.ToString(r["TopicName"]),
                      QuestionText = Convert.ToString(r["QuestionText"]),
                      Difficulty = Convert.ToString(r["Difficulty"]),

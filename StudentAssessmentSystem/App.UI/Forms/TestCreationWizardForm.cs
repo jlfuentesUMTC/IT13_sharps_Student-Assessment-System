@@ -26,6 +26,14 @@ namespace App.UI.Forms
         private readonly NumericUpDown minutesBox = new NumericUpDown { Value = 60, Maximum = 240, Minimum = 1 };
         private readonly NumericUpDown passingBox = new NumericUpDown { Value = 75, Maximum = 100 };
         private readonly DataGridView questionGrid = UiFactory.Grid(new[] { "Question", "Topic", "Difficulty", "Cognitive Level", "Points" });
+        private readonly DataGridView pointsGrid = UiFactory.Grid(new[] { "No.", "Question", "Topic", "Difficulty", "Points" });
+        private readonly DataGridView reviewGrid = UiFactory.Grid(new[] { "No.", "Question", "Topic", "Difficulty", "Points" });
+        private readonly Label totalsLabel = UiFactory.Label("No questions selected.", true);
+        private readonly Label reviewDetails = UiFactory.Label(string.Empty, true);
+        private readonly TextBox searchBox = UiFactory.TextBox(string.Empty, 200);
+        private readonly ComboBox topicFilter = UiFactory.Combo("All Topics");
+        private readonly ComboBox difficultyFilter = UiFactory.Combo("All Difficulties", "Easy", "Average", "Difficult");
+        private readonly ComboBox cognitiveFilter = UiFactory.Combo("All Cognitive Levels", "Remember", "Understand", "Apply", "Analyze", "Evaluate", "Create");
         private List<MultipleChoiceQuestion> questions = new List<MultipleChoiceQuestion>();
 
         public TestCreationWizardForm()
@@ -57,20 +65,19 @@ namespace App.UI.Forms
                 UiFactory.Field("Instructions", instructionsBox)));
             questionGrid.ReadOnly = false;
             questionGrid.Columns.Insert(0, new DataGridViewCheckBoxColumn { HeaderText = "Select", Name = "Selected", FillWeight = 18 });
-            steps[1].Controls.Add(UiFactory.Stack(UiFactory.Row(UiFactory.TextBox("Search...", 200), UiFactory.Combo("All Topics"), UiFactory.Combo("All Difficulties"), UiFactory.Combo("All Cognitive Levels"), UiFactory.Button("Clear Filters")),
+            steps[1].Controls.Add(UiFactory.Stack(UiFactory.Row(searchBox, topicFilter, difficultyFilter, cognitiveFilter,
+                UiFactory.Button("Clear Filters", ButtonKind.Secondary, delegate { ClearFilters(); })),
                 UiFactory.Row(UiFactory.Label("Select one or more questions", true)), questionGrid));
-            DataGridView pointsGrid = UiFactory.Grid(new[] { "No.", "Question", "Topic", "Difficulty", "Points" },
-                new object[] { 1, "Which type stores whole numbers?", "Variables", "Easy", 1 },
-                new object[] { 2, "Trace the switch output.", "Control Structures", "Average", 1 },
-                new object[] { 3, "Trace the nested loop.", "Loops", "Difficult", 2 });
-            pointsGrid.ReadOnly = false;
-            steps[2].Controls.Add(UiFactory.Stack(UiFactory.Label("Number of Items: 40  |  Total Points: 50", true), pointsGrid));
-            DataGridView review = UiFactory.Grid(new[] { "No.", "Question", "Topic", "Difficulty", "Points" },
-                new object[] { 1, "Which type stores whole numbers?", "Variables", "Easy", 1 },
-                new object[] { 2, "Trace the switch output.", "Control Structures", "Average", 1 },
-                new object[] { 3, "Trace the nested loop.", "Loops", "Difficult", 2 });
-            steps[3].Controls.Add(UiFactory.Stack(UiFactory.Row(UiFactory.Label("Test Details: Midterm Exam - Control Structures", true),
-                UiFactory.Label("Totals: 40 items / 50 points", true), UiFactory.Label("Difficulty Mix: Easy 12 / Average 20 / Difficult 8", true)), review));
+            pointsGrid.ReadOnly = true;
+            reviewGrid.ReadOnly = true;
+            steps[2].Controls.Add(UiFactory.Stack(totalsLabel, pointsGrid));
+            steps[3].Controls.Add(UiFactory.Stack(reviewDetails, reviewGrid));
+
+            searchBox.TextChanged += delegate { ApplyFilters(); };
+            topicFilter.SelectedIndexChanged += delegate { ApplyFilters(); };
+            difficultyFilter.SelectedIndexChanged += delegate { ApplyFilters(); };
+            cognitiveFilter.SelectedIndexChanged += delegate { ApplyFilters(); };
+            subjectBox.SelectedIndexChanged += delegate { ApplyFilters(); };
         }
 
         private void LoadData()
@@ -83,11 +90,13 @@ namespace App.UI.Forms
                 foreach (LookupItem subject in AppServices.Tests.GetSubjects()) subjectBox.Items.Add(subject);
                 if (subjectBox.Items.Count > 0) subjectBox.SelectedIndex = 0;
                 questions = AppServices.Questions.GetAll();
+                foreach (string topic in questions.Select(q => q.TopicName).Distinct().OrderBy(t => t)) topicFilter.Items.Add(topic);
                 foreach (MultipleChoiceQuestion question in questions)
                 {
                     int row = questionGrid.Rows.Add(false, question.QuestionText, question.TopicName, question.Difficulty, question.CognitiveLevel, question.Points);
                     questionGrid.Rows[row].Tag = question.QuestionId;
                 }
+                ApplyFilters();
             }
             catch (Exception ex) { ShowError("Unable to load wizard data.\n\n" + ex.Message); }
         }
@@ -112,6 +121,7 @@ namespace App.UI.Forms
         private void ShowStep(int value)
         {
             if (value < 1 || value > 4) return; step = value;
+            if (value >= 3) RefreshSelectionPreview();
             for (int i = 0; i < 4; i++)
             {
                 steps[i].Visible = i == step - 1;
@@ -121,6 +131,68 @@ namespace App.UI.Forms
             steps[step - 1].BringToFront();
             if (backButton != null) backButton.Enabled = step > 1;
             if (nextButton != null) nextButton.Text = step == 4 ? "Save Test" : "Next";
+        }
+
+        private void ClearFilters()
+        {
+            searchBox.Clear();
+            topicFilter.SelectedIndex = 0;
+            difficultyFilter.SelectedIndex = 0;
+            cognitiveFilter.SelectedIndex = 0;
+            ApplyFilters();
+        }
+
+        private void ApplyFilters()
+        {
+            if (questionGrid.Rows.Count == 0) return;
+            LookupItem subject = subjectBox.SelectedItem as LookupItem;
+            string search = searchBox.Text.Trim();
+            string topic = Convert.ToString(topicFilter.SelectedItem);
+            string difficulty = Convert.ToString(difficultyFilter.SelectedItem);
+            string cognitive = Convert.ToString(cognitiveFilter.SelectedItem);
+            questionGrid.CurrentCell = null;
+            foreach (DataGridViewRow row in questionGrid.Rows)
+            {
+                if (row.IsNewRow) continue;
+                MultipleChoiceQuestion question = questions.FirstOrDefault(q => q.QuestionId == Convert.ToInt32(row.Tag));
+                row.Visible = question != null &&
+                    (subject == null || question.SubjectId == subject.Id) &&
+                    (string.IsNullOrWhiteSpace(search) || question.QuestionText.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0) &&
+                    (topic == "All Topics" || question.TopicName == topic) &&
+                    (difficulty == "All Difficulties" || question.Difficulty == difficulty) &&
+                    (cognitive == "All Cognitive Levels" || question.CognitiveLevel == cognitive);
+            }
+        }
+
+        private List<MultipleChoiceQuestion> SelectedQuestions()
+        {
+            var selected = new List<MultipleChoiceQuestion>();
+            foreach (DataGridViewRow row in questionGrid.Rows)
+            {
+                if (row.IsNewRow || !Convert.ToBoolean(row.Cells[0].Value)) continue;
+                MultipleChoiceQuestion question = questions.FirstOrDefault(q => q.QuestionId == Convert.ToInt32(row.Tag));
+                if (question != null) selected.Add(question);
+            }
+            return selected;
+        }
+
+        private void RefreshSelectionPreview()
+        {
+            questionGrid.EndEdit();
+            List<MultipleChoiceQuestion> selected = SelectedQuestions();
+            pointsGrid.Rows.Clear();
+            reviewGrid.Rows.Clear();
+            int number = 1;
+            foreach (MultipleChoiceQuestion question in selected)
+            {
+                object[] values = { number++, question.QuestionText, question.TopicName, question.Difficulty, question.Points };
+                pointsGrid.Rows.Add(values);
+                reviewGrid.Rows.Add(values);
+            }
+            totalsLabel.Text = "Number of Items: " + selected.Count + "  |  Total Points: " + selected.Sum(q => q.Points).ToString("0.##");
+            reviewDetails.Text = "Test: " + (string.IsNullOrWhiteSpace(titleBox.Text) ? "Untitled" : titleBox.Text.Trim()) +
+                "  |  Type: " + Convert.ToString(typeBox.SelectedItem) +
+                "  |  Duration: " + minutesBox.Value + " minutes  |  Passing: " + passingBox.Value + "%";
         }
     }
 }

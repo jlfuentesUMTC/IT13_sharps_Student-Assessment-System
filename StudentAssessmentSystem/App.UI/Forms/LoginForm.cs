@@ -73,7 +73,6 @@ namespace App.UI.Forms
                 UiFactory.Label("UM Tagum College", false, Theme.Muted),
                 UiFactory.Field("Username", usernameTextBox), UiFactory.Field("Password", passwordTextBox),
                 showPasswordCheckBox, errorPanel, signInButton,
-                UiFactory.Label("Sample: carlo.reyes / Admin@123", false, Theme.Muted),
                 UiFactory.Label("IT 13 C# Final Project", true, Theme.Muted));
             content.Dock = DockStyle.Fill; card.Controls.Add(content);
 

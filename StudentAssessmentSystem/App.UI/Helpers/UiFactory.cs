@@ -18,7 +18,7 @@ namespace App.UI.Helpers
             Button button = new Button { Text = text, Margin = new Padding(0, 0, 8, 0) };
             UiHelper.StyleButton(button, kind);
             if (click != null) button.Click += click;
-            else button.Click += delegate { MessageBox.Show(text + " completed (sample).", "Student Assessment System", MessageBoxButtons.OK, MessageBoxIcon.Information); };
+            else button.Enabled = false;
             return button;
         }
 

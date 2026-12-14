@@ -4,6 +4,7 @@ namespace App.Models.Tests
     {
         public int QuestionId { get; set; }
         public int TopicId { get; set; }
+        public int SubjectId { get; set; }
         public string TopicName { get; set; }
         public string QuestionText { get; set; }       // RTF text from the editor
         public string Difficulty { get; set; }         // Easy, Average, Difficult

@@ -46,7 +46,6 @@ namespace App.UI.Forms
             contentFlow.Controls.Add(control);
         }
 
-        protected void SampleAction(string action) { ShowInfo(action + " completed (sample data)." ); }
 
         private void ResizeContent()
         {
