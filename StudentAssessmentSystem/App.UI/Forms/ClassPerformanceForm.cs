@@ -11,8 +11,10 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the class performance screen.
     public class ClassPerformanceForm : PageForm
     {
+        // Keep the controls and form state.
         private readonly ComboBox testCombo;
         private readonly ComboBox sectionCombo;
 
@@ -31,6 +33,7 @@ namespace App.UI.Forms
 
         private bool loading;
 
+        // Set up the class performance.
         public ClassPerformanceForm()
         {
             testCombo = UiFactory.Combo("Select Assessment");
@@ -76,6 +79,7 @@ namespace App.UI.Forms
             };
 
             histogram.Series.Add(bars);
+            UiHelper.StyleChart(histogram);
 
             // Percentile rankings
             percentilesGrid = CreateGrid(
@@ -90,8 +94,8 @@ namespace App.UI.Forms
             AddBody(UiFactory.TwoColumns(
                 histogramCard,
                 UiFactory.Card(
-                    "Percentile Ranks",
-                    percentilesGrid),
+                "Percentile Ranks",
+                percentilesGrid),
                 62F,
                 330));
 
@@ -113,8 +117,8 @@ namespace App.UI.Forms
 
             AddBody(UiFactory.TwoColumns(
                 UiFactory.Card(
-                    "Top Performers (Top 5)",
-                    topGrid),
+                "Top Performers (Top 5)",
+                topGrid),
                 interventionCard,
                 50F,
                 300));
@@ -133,11 +137,11 @@ namespace App.UI.Forms
 
             AddBody(UiFactory.TwoColumns(
                 UiFactory.Card(
-                    "Most Difficult Questions",
-                    difficultGrid),
+                "Most Difficult Questions",
+                difficultGrid),
                 UiFactory.Card(
-                    "Least Difficult Questions",
-                    easyGrid),
+                "Least Difficult Questions",
+                easyGrid),
                 50F,
                 250));
 
@@ -148,6 +152,7 @@ namespace App.UI.Forms
                     LoadSections();
             };
 
+            // Handle the section combo selected index changed event.
             sectionCombo.SelectedIndexChanged += delegate
             {
                 if (!loading)
@@ -158,6 +163,7 @@ namespace App.UI.Forms
             LoadTests();
         }
 
+        // Create grid.
         private DataGridView CreateGrid(
             params string[] columns)
         {
@@ -176,6 +182,7 @@ namespace App.UI.Forms
             return grid;
         }
 
+        // Get test ID.
         private int? GetTestId()
         {
             Test test = testCombo.SelectedItem as Test;
@@ -185,6 +192,7 @@ namespace App.UI.Forms
                 : test.TestId;
         }
 
+        // Get section ID.
         private int? GetSectionId()
         {
             Section section =
@@ -195,10 +203,12 @@ namespace App.UI.Forms
                 : section.SectionId;
         }
 
+        // Load tests.
         private void LoadTests()
         {
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 testCombo.DataSource = null;
@@ -210,6 +220,7 @@ namespace App.UI.Forms
                 testCombo.DataSource =
                     AppServices.Tests.GetAll();
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 MessageBox.Show(
@@ -219,6 +230,7 @@ namespace App.UI.Forms
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
@@ -227,10 +239,12 @@ namespace App.UI.Forms
             LoadSections();
         }
 
+        // Load sections.
         private void LoadSections()
         {
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 sectionCombo.DataSource = null;
@@ -247,7 +261,7 @@ namespace App.UI.Forms
                 {
                     foreach (Section section in
                         AppServices.Tests.GetSections(
-                            testId.Value))
+                        testId.Value))
                     {
                         sectionCombo.Items.Add(section);
                     }
@@ -255,6 +269,7 @@ namespace App.UI.Forms
 
                 sectionCombo.SelectedIndex = 0;
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 sectionCombo.Items.Clear();
@@ -270,6 +285,7 @@ namespace App.UI.Forms
 
                 return;
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
@@ -278,10 +294,12 @@ namespace App.UI.Forms
             LoadPerformance();
         }
 
+        // Load performance.
         private void LoadPerformance()
         {
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 ClearPerformance();
@@ -296,9 +314,9 @@ namespace App.UI.Forms
                 // Existing Joenard backend
                 ClassPerformanceView performance =
                     AppServices.ClassPerformance.Load(
-                        testId.Value,
-                        sectionId,
-                        75);
+                    testId.Value,
+                    sectionId,
+                    75);
 
                 if (performance.StudentCount == 0)
                     return;
@@ -331,6 +349,7 @@ namespace App.UI.Forms
                     performance.NeedIntervention.Count +
                     " Students)");
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 ClearPerformance();
@@ -342,15 +361,18 @@ namespace App.UI.Forms
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
             }
         }
 
+        // Update stats.
         private void UpdateStats(
             ClassPerformanceView performance)
         {
+            // Repeat while the condition is true.
             while (statsContainer.Controls.Count > 0)
             {
                 statsContainer.Controls[0].Dispose();
@@ -362,43 +384,44 @@ namespace App.UI.Forms
             string mode = !hasResults
                 ? "-"
                 : performance.Modes.Count == 0
-                    ? "No Mode"
-                    : string.Join(", ",
-                        performance.Modes.Select(
-                            m => m.ToString("0.##")));
+                ? "No Mode"
+                : string.Join(", ",
+                performance.Modes.Select(
+                m => m.ToString("0.##")));
 
             Control stats = UiFactory.Stats(
                 UiFactory.Stat(
-                    "Mean",
-                    hasResults
-                        ? performance.Mean.ToString("0.##")
-                        : "-"),
+                "Mean",
+                hasResults
+                ? performance.Mean.ToString("0.##")
+                : "-"),
 
                 UiFactory.Stat(
-                    "Median",
-                    hasResults
-                        ? performance.Median.ToString("0.##")
-                        : "-"),
+                "Median",
+                hasResults
+                ? performance.Median.ToString("0.##")
+                : "-"),
 
                 UiFactory.Stat(
-                    "Mode",
-                    mode),
+                "Mode",
+                mode),
 
                 UiFactory.Stat(
-                    "Standard Deviation",
-                    hasResults
-                        ? performance.StandardDeviation
-                            .ToString("0.##")
-                        : "-",
-                    "Score spread across " +
-                    performance.StudentCount +
-                    " students"));
+                "Standard Deviation",
+                hasResults
+                ? performance.StandardDeviation
+                .ToString("0.##")
+                : "-",
+                "Score spread across " +
+                performance.StudentCount +
+                " students"));
 
             stats.Dock = DockStyle.Fill;
 
             statsContainer.Controls.Add(stats);
         }
 
+        // Load histogram.
         private void LoadHistogram(
             ClassPerformanceView performance)
         {
@@ -413,13 +436,14 @@ namespace App.UI.Forms
 
                 bars.Points[index].Color =
                     bin.Min < 75
-                        ? Theme.DangerText
-                        : bin.Min >= 90
-                            ? Theme.SuccessText
-                            : Theme.Primary;
+                    ? Theme.DangerText
+                    : bin.Min >= 90
+                    ? Theme.SuccessText
+                    : Theme.Primary;
             }
         }
 
+        // Load percentiles.
         private void LoadPercentiles(
             ClassPerformanceView performance)
         {
@@ -435,6 +459,7 @@ namespace App.UI.Forms
             }
         }
 
+        // Load top performers.
         private void LoadTopPerformers(
             ClassPerformanceView performance)
         {
@@ -457,6 +482,7 @@ namespace App.UI.Forms
             }
         }
 
+        // Load intervention.
         private void LoadIntervention(
             ClassPerformanceView performance)
         {
@@ -477,6 +503,7 @@ namespace App.UI.Forms
             }
         }
 
+        // Load question difficulty.
         private void LoadQuestionDifficulty(
             int testId,
             int? sectionId,
@@ -487,8 +514,8 @@ namespace App.UI.Forms
 
             ItemAnalysisResult analysis =
                 AppServices.ItemAnalysis.Analyze(
-                    testId,
-                    sectionId);
+                testId,
+                sectionId);
 
             if (analysis.StudentCount == 0)
                 return;
@@ -496,15 +523,15 @@ namespace App.UI.Forms
             // Lowest difficulty index first
             foreach (ItemStatistic item in
                 analysis.Items
-                    .OrderBy(i => i.Difficulty)
-                    .ThenBy(i => i.ItemNumber)
-                    .Take(3))
+                .OrderBy(i => i.Difficulty)
+                .ThenBy(i => i.ItemNumber)
+                .Take(3))
             {
                 difficultGrid.Rows.Add(
                     "Item " + item.ItemNumber,
                     GetTopic(performance.QuestionTopics, item.QuestionId),
                     (item.Difficulty * 100)
-                        .ToString("0.##") +
+                    .ToString("0.##") +
                     "% (" +
                     item.Difficulty.ToString("0.00") +
                     ")");
@@ -513,21 +540,22 @@ namespace App.UI.Forms
             // Highest difficulty index first
             foreach (ItemStatistic item in
                 analysis.Items
-                    .OrderByDescending(i => i.Difficulty)
-                    .ThenBy(i => i.ItemNumber)
-                    .Take(3))
+                .OrderByDescending(i => i.Difficulty)
+                .ThenBy(i => i.ItemNumber)
+                .Take(3))
             {
                 easyGrid.Rows.Add(
                     "Item " + item.ItemNumber,
                     GetTopic(performance.QuestionTopics, item.QuestionId),
                     (item.Difficulty * 100)
-                        .ToString("0.##") +
+                    .ToString("0.##") +
                     "% (" +
                     item.Difficulty.ToString("0.00") +
                     ")");
             }
         }
 
+        // Get topic.
         private static string GetTopic(
             System.Collections.Generic.Dictionary<int, string> topics, int id)
         {
@@ -536,6 +564,7 @@ namespace App.UI.Forms
                 !string.IsNullOrWhiteSpace(name) ? name : "Not available";
         }
 
+        // Clear performance.
         private void ClearPerformance()
         {
             bars.Points.Clear();
@@ -559,11 +588,13 @@ namespace App.UI.Forms
                 "Students Needing Intervention (0 Students)");
         }
 
+        // Update card title.
         private void UpdateCardTitle(
             Control parent,
             string prefix,
             string title)
         {
+            // Process each control.
             foreach (Control control in parent.Controls)
             {
                 Label label = control as Label;

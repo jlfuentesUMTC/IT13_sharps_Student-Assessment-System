@@ -8,8 +8,10 @@ using System.Data.SqlClient;
 
 namespace App.DAL.Infrastructure
 {
+    // Define db connection factory.
     public static class DbConnectionFactory
     {
+        // Create the data.
         public static SqlConnection Create()
         {
             var settings =

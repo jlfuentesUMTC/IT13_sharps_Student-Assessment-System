@@ -1,5 +1,4 @@
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using App.BLL.Analysis;
 using App.DAL.Interfaces;
@@ -8,32 +7,37 @@ using App.Models.Tests;
 
 namespace App.BLL.Managers
 {
+    // Manage item analysis operations.
     public class ItemAnalysisManager
     {
+        // Keep the required values and services.
         private readonly IAttemptRepository attempts;
         private readonly IQuestionRepository questions;
+        private readonly AssessmentConfigurationManager configuration;
 
-        private readonly ItemAnalyzer analyzer =
-            new ItemAnalyzer();
-
+        // Set up the item analysis manager.
         public ItemAnalysisManager(
             IAttemptRepository attempts,
-            IQuestionRepository questions)
+            IQuestionRepository questions,
+            AssessmentConfigurationManager configuration = null)
         {
             this.attempts = attempts;
             this.questions = questions;
+            this.configuration = configuration;
         }
 
+        // Calculate difficulty and discrimination for each question.
         public ItemAnalysisResult Analyze(
             int testId,
             int? sectionId)
         {
-            ItemAnalysisResult result = analyzer.Analyze(
+            ItemAnalysisResult result = CreateAnalyzer().Analyze(
                 attempts.GetResponses(testId, sectionId));
 
             List<MultipleChoiceQuestion> order =
                 questions.GetByTest(testId);
 
+            // Process each s.
             foreach (ItemStatistic s in result.Items)
             {
                 s.ItemNumber = order.FindIndex(
@@ -46,6 +50,7 @@ namespace App.BLL.Managers
             return result;
         }
 
+        // Count responses for each answer choice.
         public List<ChoiceStatistic> AnalyzeChoices(
             int testId,
             int? sectionId,
@@ -64,12 +69,13 @@ namespace App.BLL.Managers
                 .ToList();
 
             List<ChoiceStatistic> stats =
-                analyzer.AnalyzeChoices(
-                    responses,
-                    questionId,
-                    ids,
-                    q.CorrectChoice.ChoiceId);
+                CreateAnalyzer().AnalyzeChoices(
+                responses,
+                questionId,
+                ids,
+                q.CorrectChoice.ChoiceId);
 
+            // Process the items in order.
             for (int i = 0; i < stats.Count; i++)
             {
                 stats[i].Letter =
@@ -77,6 +83,12 @@ namespace App.BLL.Managers
             }
 
             return stats;
+        }
+
+        // Create analyzer.
+        private ItemAnalyzer CreateAnalyzer()
+        {
+            return configuration == null ? new ItemAnalyzer() : new ItemAnalyzer(configuration.BuildAnalysisSettings());
         }
     }
 }

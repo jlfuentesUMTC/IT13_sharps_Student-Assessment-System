@@ -1,23 +1,165 @@
+using System;
+using System.Collections.Generic;
 using System.Windows.Forms;
+using App.BLL.Infrastructure;
+using App.Models.Academic;
 using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the subject management screen.
     public class SubjectManagementForm : PageForm
     {
+        // Keep the controls and form state.
+        private readonly DataGridView subjects = UiFactory.Grid(
+            new[] { "Subject Code", "Title", "Description", "Units" });
+        private readonly TextBox search = UiFactory.TextBox("", 220);
+        private List<Subject> records = new List<Subject>();
+
+        // Set up the subject management.
         public SubjectManagementForm()
         {
             SetHeader("Subjects & Courses", "Manage course catalog entries and unit credits.");
-            DataGridView subjects = UiFactory.Grid(new[] { "Subject Code", "Title", "Description", "Units" },
-                new object[] { "IT 13", "Computer Programming 2 (C#)", "Intermediate programming and assessment", 3 },
-                new object[] { "IT 11", "Computer Programming 1", "Programming fundamentals", 3 },
-                new object[] { "IT 12", "Data Structures and Algorithms", "Core structures and algorithms", 3 });
-            Control list = UiFactory.Stack(UiFactory.Row(UiFactory.TextBox("Search subjects...", 220), UiFactory.Button("Add", ButtonKind.Primary), UiFactory.Button("Edit"), UiFactory.Button("Delete", ButtonKind.Danger)), subjects);
-            NumericUpDown units = new NumericUpDown { Minimum = 1, Maximum = 6, Value = 3 };
-            Control editor = UiFactory.Stack(UiFactory.Field("Subject code", UiFactory.TextBox("IT 13")), UiFactory.Field("Title", UiFactory.TextBox("Computer Programming 2 (C#)")),
-                UiFactory.Field("Description", UiFactory.TextBox("Intermediate programming and assessment", 260, true)), UiFactory.Field("Units", units),
-                UiFactory.Row(UiFactory.Button("Cancel"), UiFactory.Button("Save", ButtonKind.Primary)));
-            AddBody(UiFactory.TwoColumns(UiFactory.Card("Course Catalog", list), UiFactory.Card("Subject Details", editor), 66F, 420));
+            Control list = UiFactory.GridStack(
+                UiFactory.Row(search,
+                UiFactory.Button("Add", ButtonKind.Primary,
+                delegate
+                {
+                    EditSubject(null);
+                }),
+                UiFactory.Button("Edit", ButtonKind.Secondary,
+                delegate
+                {
+                    EditSelected();
+                }),
+                UiFactory.Button("Delete", ButtonKind.Danger,
+                delegate
+                {
+                    DeleteSelected();
+                })),
+                subjects);
+            AddBody(UiFactory.Card("Course Catalog", list, 490));
+            // Handle the search text changed event.
+            search.TextChanged += delegate
+            {
+                FillGrid();
+            };
+            // Handle the subjects cell double click event.
+            subjects.CellDoubleClick += delegate
+            {
+                EditSelected();
+            };
+            // Handle the load event.
+            Load += delegate
+            {
+                LoadSubjects();
+            };
+        }
+
+        // Load subjects.
+        private void LoadSubjects()
+        {
+            // Run the operation and handle any error.
+            try
+            {
+                records = AppServices.Academic.GetSubjects();
+                FillGrid();
+            }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to load subjects.\n\n" + ex.Message);
+            }
+        }
+
+        // Fill the table with matching records.
+        private void FillGrid()
+        {
+            string value = search.Text.Trim();
+            subjects.Rows.Clear();
+            // Process each subject.
+            foreach (Subject subject in records)
+            {
+                if (value.Length > 0 &&
+                    subject.Code.IndexOf(value, StringComparison.OrdinalIgnoreCase) < 0 &&
+                    subject.Title.IndexOf(value, StringComparison.OrdinalIgnoreCase) < 0)
+                    continue;
+
+                int row = subjects.Rows.Add(subject.Code, subject.Title,
+                    subject.Description, subject.Units);
+                subjects.Rows[row].Tag = subject.SubjectId;
+            }
+        }
+
+        // Handle selected subject.
+        private Subject SelectedSubject()
+        {
+            if (subjects.CurrentRow == null || subjects.CurrentRow.Tag == null)
+                return null;
+            return records.Find(s => s.SubjectId == Convert.ToInt32(subjects.CurrentRow.Tag));
+        }
+
+        // Edit the selected record.
+        private void EditSelected()
+        {
+            Subject subject = SelectedSubject();
+            // Handle a missing subject.
+            if (subject == null)
+            {
+                ShowError("Select a subject.");
+                return;
+            }
+            EditSubject(subject);
+        }
+
+        // Edit subject.
+        private void EditSubject(Subject subject)
+        {
+            // Use the dialog.
+            using (var dialog = new SubjectEditDialog(subject))
+            {
+                // Continue after confirmation.
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+                // Run the operation and handle any error.
+                try
+                {
+                    AppServices.Academic.SaveSubject(dialog.Edited);
+                    ShowInfo("Subject saved.");
+                    LoadSubjects();
+                }
+                // Handle the error.
+                catch (Exception ex)
+                {
+                    ShowError("Unable to save subject.\n\n" + ex.Message);
+                }
+            }
+        }
+
+        // Delete selected.
+        private void DeleteSelected()
+        {
+            Subject subject = SelectedSubject();
+            // Handle a missing subject.
+            if (subject == null)
+            {
+                ShowError("Select a subject.");
+                return;
+            }
+            if (!Confirm("Delete " + subject.Code + "?"))
+                return;
+            // Run the operation and handle any error.
+            try
+            {
+                AppServices.Academic.DeleteSubject(subject.SubjectId);
+                ShowInfo("Subject deleted.");
+                LoadSubjects();
+            }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to delete subject.\n\n" + ex.Message);
+            }
         }
     }
 }

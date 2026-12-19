@@ -56,6 +56,7 @@
     <Compile Include="Forms\AcademicTermManagementForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\AcademicTermEditDialog.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Forms\AdminDashboardForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -110,13 +111,18 @@
     <Compile Include="Forms\SectionManagementForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\SectionEditDialog.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Forms\StudentDashboardForm.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\StudentInformationForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\StudentEditDialog.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Forms\SubjectManagementForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\SubjectEditDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\SystemConfigurationForm.cs">
@@ -125,6 +131,7 @@
     <Compile Include="Forms\TeacherAssignmentForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\TeacherEditDialog.cs"><SubType>Form</SubType></Compile>
     <Compile Include="Forms\TeacherDashboardForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -155,8 +162,11 @@
     <Compile Include="Forms\UserManagementForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\UserEditDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Helpers\AppSession.cs" />
-    <Compile Include="Helpers\SampleData.cs" />
+    <Compile Include="Helpers\KeyboardLock.cs" />
     <Compile Include="Helpers\Theme.cs" />
     <Compile Include="Helpers\UiFactory.cs" />
     <Compile Include="Helpers\UiHelper.cs" />

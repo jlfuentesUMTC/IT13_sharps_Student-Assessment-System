@@ -9,9 +9,11 @@ using NUnit.Framework;
 namespace App.Tests
 {
     [TestFixture]
+    // Define hash generator.
     public class HashGenerator
     {
         [Test, Explicit("Run once to print the BCrypt hashes for the seed script")]
+        // Print hashes.
         public void PrintHashes()
         {
             TestContext.WriteLine(

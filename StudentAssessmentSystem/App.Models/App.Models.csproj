@@ -49,6 +49,13 @@
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <ItemGroup>
     <Compile Include="Academic\Section.cs" />
+    <Compile Include="Academic\LookupItem.cs" />
+    <Compile Include="Academic\AcademicTerm.cs" />
+    <Compile Include="Academic\Subject.cs" />
+    <Compile Include="Academic\StudentRecord.cs" />
+    <Compile Include="Academic\TeacherRecord.cs" />
+    <Compile Include="Academic\TopicRecord.cs" />
+    <Compile Include="Academic\AssessmentConfiguration.cs" />
     <Compile Include="Results\ChoiceStatistic.cs" />
     <Compile Include="Results\ClassPerformanceView.cs" />
     <Compile Include="Results\ItemAnalysisResult.cs" />
@@ -56,11 +63,15 @@
     <Compile Include="Results\ItemStatistic.cs" />
     <Compile Include="Results\StudentAnswer.cs" />
     <Compile Include="Results\TestResult.cs" />
+    <Compile Include="Results\TopicPerformance.cs" />
+    <Compile Include="Tests\AvailableTest.cs" />
     <Compile Include="Tests\MultipleChoiceQuestion.cs" />
     <Compile Include="Tests\Question.cs" />
     <Compile Include="Tests\QuestionChoice.cs" />
     <Compile Include="Tests\Test.cs" />
     <Compile Include="Tests\TestInstance.cs" />
+    <Compile Include="Tests\TestScheduleSummary.cs" />
+    <Compile Include="Tests\TestSessionStudent.cs" />
     <Compile Include="Users\User.cs" />
     <Compile Include="Users\UserFactory.cs" />
   </ItemGroup>

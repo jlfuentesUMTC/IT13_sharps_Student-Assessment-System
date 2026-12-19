@@ -1,37 +1,245 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
+using App.BLL.Infrastructure;
+using App.Models.Academic;
 using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the section management screen.
     public class SectionManagementForm : PageForm
     {
-        private readonly ListBox available = new ListBox();
-        private readonly ListBox enrolled = new ListBox();
-        private readonly Label count = new Label();
+        // Keep the controls and form state.
+        private readonly DataGridView sections = UiFactory.Grid(
+            new[] { "Section", "Subject", "Term", "Teacher", "Enrolled" });
+        private readonly ListBox availableStudents = new ListBox { Width = 360, Height = 180 };
+        private readonly ListBox enrolledStudents = new ListBox { Width = 360, Height = 180 };
+        private List<Section> records = new List<Section>();
+
+        // Set up the section management.
         public SectionManagementForm()
         {
-            SetHeader("Sections & Enrollment", "Select a section to manage enrolled students.", UiFactory.Combo("IT 13"), UiFactory.Combo("1st Semester, AY 2026-2027"));
-            DataGridView sections = UiFactory.Grid(new[] { "Section", "Subject", "Teacher", "Enrolled" },
-                new object[] { "BSIT 1-A", "IT 13", "Ms. Andrea Santos", 42 }, new object[] { "BSIT 1-B", "IT 13", "Ms. Andrea Santos", 24 },
-                new object[] { "BSIT 1-C", "IT 13", "Ms. Andrea Santos", 34 });
-            Control left = UiFactory.Stack(UiFactory.Button("Add Section", ButtonKind.Primary), sections);
-            available.Items.AddRange(new object[] { "2026-01501 - Alcantara, Kevin", "2026-01504 - Bautista, Denise", "2026-01509 - Castillo, Marco", "2026-01512 - Del Rosario, Bea", "2026-01518 - Evangelista, Ryan" });
-            enrolled.Items.AddRange(new object[] { "2026-01452 - Torres, Miguel", "2026-01451 - Mendoza, Clarisse", "2026-01450 - Aquino, Joshua", "2026-01448 - Abad, Patricia" });
-            available.Width = 220; available.Height = 220; enrolled.Width = 220; enrolled.Height = 220;
-            UiHelper.Pill(count, "42 Enrolled", PillKind.Info);
-            Control middle = UiFactory.Stack(UiFactory.Button("Add ->", ButtonKind.Primary, delegate { MoveStudent(available, enrolled); }),
-                UiFactory.Button("<- Remove", ButtonKind.Secondary, delegate { MoveStudent(enrolled, available); }));
-            TableLayoutPanel enrollment = new TableLayoutPanel { ColumnCount = 3, RowCount = 1, Dock = DockStyle.Fill };
-            enrollment.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43)); enrollment.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 14)); enrollment.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 43));
-            enrollment.Controls.Add(UiFactory.Stack(UiFactory.Label("Available Students", true), UiFactory.TextBox("Search...", 200), available), 0, 0);
-            enrollment.Controls.Add(middle, 1, 0); enrollment.Controls.Add(UiFactory.Stack(UiFactory.Row(UiFactory.Label("Enrolled Students", true), count), UiFactory.TextBox("Search...", 200), enrolled), 2, 0);
-            AddBody(UiFactory.TwoColumns(UiFactory.Card("Sections", left), UiFactory.Card("Enrollment: BSIT 1-A", enrollment), 38F, 430));
+            SetHeader("Sections & Enrollment", "Manage subject sections and their academic terms.");
+            AddBody(UiFactory.Card("Sections", UiFactory.GridStack(
+                UiFactory.Row(UiFactory.Button("Add Section", ButtonKind.Primary, delegate
+                {
+                    EditSection(null);
+                }),
+                UiFactory.Button("Edit", ButtonKind.Secondary, delegate
+                {
+                    EditSelected();
+                }),
+                UiFactory.Button("Delete", ButtonKind.Danger, delegate
+                {
+                    DeleteSelected();
+                })), sections), 500));
+            AddBody(UiFactory.Card("Enrollment", UiFactory.Row(
+                UiFactory.Stack(UiFactory.Label("Available Students", true), availableStudents),
+                UiFactory.Stack(UiFactory.Button("Enroll ->", ButtonKind.Primary, delegate
+                {
+                    Enroll();
+                }),
+                UiFactory.Button("<- Remove", ButtonKind.Secondary, delegate
+                {
+                    Unenroll();
+                })),
+                UiFactory.Stack(UiFactory.Label("Enrolled Students", true), enrolledStudents)), 260));
+            // Handle the sections cell double click event.
+            sections.CellDoubleClick += delegate
+            {
+                EditSelected();
+            };
+            // Handle the sections selection changed event.
+            sections.SelectionChanged += delegate
+            {
+                LoadEnrollment();
+            };
+            // Handle the load event.
+            Load += delegate
+            {
+                LoadSections();
+            };
         }
 
-        private void MoveStudent(ListBox from, ListBox to)
+        // Load sections.
+        private void LoadSections()
         {
-            if (from.SelectedItem == null) return; object item = from.SelectedItem; from.Items.Remove(item); to.Items.Add(item);
-            count.Text = (38 + enrolled.Items.Count) + " Enrolled";
+            // Run the operation and handle any error.
+            try
+            {
+                records = AppServices.Academic.GetSections();
+                sections.Rows.Clear();
+                // Process each section.
+                foreach (Section section in records)
+                {
+                    int row = sections.Rows.Add(section.SectionName, section.SubjectName,
+                        section.TermName, section.TeacherName, section.StudentCount);
+                    sections.Rows[row].Tag = section.SectionId;
+                }
+                LoadEnrollment();
+            }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to load sections.\n\n" + ex.Message);
+            }
+        }
+
+        // Get the selected record.
+        private Section Selected()
+        {
+            return sections.CurrentRow == null ? null : records.Find(s => s.SectionId == Convert.ToInt32(sections.CurrentRow.Tag));
+        }
+
+        // Edit the selected record.
+        private void EditSelected()
+        {
+            Section section = Selected();
+            // Handle a missing section.
+            if (section == null)
+            {
+                ShowError("Select a section.");
+                return;
+            }
+            EditSection(section);
+        }
+
+        // Edit section.
+        private void EditSection(Section section)
+        {
+            // Run the operation and handle any error.
+            try
+            {
+                // Only the current academic term is available for new sections.
+                List<AcademicTerm> academicTerms = AppServices.Academic.GetTerms();
+                if (section == null)
+                {
+                    academicTerms = academicTerms.FindAll(term => term.IsCurrent);
+                    if (academicTerms.Count != 1)
+                    {
+                        ShowError("Set one academic term as Current before adding a section.");
+                        return;
+                    }
+                }
+
+                // Keep all terms available when editing an existing section.
+                using (var dialog = new SectionEditDialog(section,
+                    AppServices.Academic.GetSubjects().ToArray(), academicTerms.ToArray()))
+                    // Continue after confirmation.
+                    if (dialog.ShowDialog(this) == DialogResult.OK)
+                    {
+                        AppServices.Academic.SaveSection(dialog.Edited);
+                        ShowInfo("Section saved.");
+                        LoadSections();
+                    }
+            }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to save section.\n\n" + ex.Message);
+            }
+        }
+
+        // Delete selected.
+        private void DeleteSelected()
+        {
+            Section section = Selected();
+            // Handle a missing section.
+            if (section == null)
+            {
+                ShowError("Select a section.");
+                return;
+            }
+            if (!Confirm("Delete " + section.SectionName + "?"))
+                return;
+            // Run the operation and handle any error.
+            try
+            {
+                AppServices.Academic.DeleteSection(section.SectionId);
+                ShowInfo("Section deleted.");
+                LoadSections();
+            }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to delete section.\n\n" + ex.Message);
+            }
+        }
+
+        // Load enrollment.
+        private void LoadEnrollment()
+        {
+            Section section = Selected();
+            availableStudents.Items.Clear();
+            enrolledStudents.Items.Clear();
+            // Handle a missing section.
+            if (section == null)
+                return;
+            // Run the operation and handle any error.
+            try
+            {
+                // Process each student.
+                foreach (StudentRecord student in AppServices.Academic.GetAvailableStudents(section.SectionId))
+                    availableStudents.Items.Add(student);
+                // Process each student.
+                foreach (StudentRecord student in AppServices.Academic.GetEnrolledStudents(section.SectionId))
+                    enrolledStudents.Items.Add(student);
+            }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to load enrollment.\n\n" + ex.Message);
+            }
+        }
+
+        // Enroll the data.
+        private void Enroll()
+        {
+            Section section = Selected();
+            StudentRecord student = availableStudents.SelectedItem as StudentRecord;
+            if (section == null || student == null)
+            {
+                ShowError("Select a section and an available student.");
+                return;
+            }
+            // Run the operation and handle any error.
+            try
+            {
+                AppServices.Academic.EnrollStudent(section.SectionId, student.StudentId);
+                LoadSections();
+            }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to enroll student.\n\n" + ex.Message);
+            }
+        }
+
+        // Remove the data.
+        private void Unenroll()
+        {
+            Section section = Selected();
+            StudentRecord student = enrolledStudents.SelectedItem as StudentRecord;
+            if (section == null || student == null)
+            {
+                ShowError("Select a section and an enrolled student.");
+                return;
+            }
+            if (!Confirm("Remove " + student.StudentNumber + " from " + section.SectionName + "?"))
+                return;
+            // Run the operation and handle any error.
+            try
+            {
+                AppServices.Academic.UnenrollStudent(section.SectionId, student.StudentId);
+                LoadSections();
+            }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to remove student.\n\n" + ex.Message);
+            }
         }
     }
 }

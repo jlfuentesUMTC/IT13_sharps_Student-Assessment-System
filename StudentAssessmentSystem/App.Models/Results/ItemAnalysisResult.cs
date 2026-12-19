@@ -3,14 +3,16 @@ using System.Linq;
 
 namespace App.Models.Results
 {
+    // Define item analysis result.
     public class ItemAnalysisResult
     {
+        // Store the record details.
         public int StudentCount { get; set; }
         public int GroupSize { get; set; }
         public bool IsReliable { get; set; }
 
         public List<ItemStatistic> Items { get; }
-            = new List<ItemStatistic>();
+        = new List<ItemStatistic>();
 
         public int EasyCount
         {

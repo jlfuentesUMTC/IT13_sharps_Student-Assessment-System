@@ -10,14 +10,18 @@ using NUnit.Framework;
 namespace App.Tests
 {
     [TestFixture]
+    // Define statistics tests.
     public class StatisticsTests
     {
+        // Handle ladder.
         private static List<ItemResponse> Ladder(int students)
         {
             var list = new List<ItemResponse>();
 
+            // Process the items in order.
             for (int s = 1; s <= students; s++)
             {
+                // Process the items in order.
                 for (int j = 1; j <= 30; j++)
                 {
                     bool ok = s - 1 >= j;
@@ -36,6 +40,7 @@ namespace App.Tests
             return list;
         }
 
+        // Handle item.
         private static ItemStatistic Item(
             ItemAnalysisResult r, int id)
         {
@@ -47,6 +52,7 @@ namespace App.Tests
         // ========================================
 
         [Test]
+        // Verify difficulty project document example.
         public void Difficulty_ProjectDocumentExample()
         {
             var calc = new DifficultyCalculator();
@@ -59,6 +65,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify difficulty levels and boundaries.
         public void Difficulty_LevelsAndBoundaries()
         {
             var calc = new DifficultyCalculator();
@@ -77,6 +84,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify difficulty zero responses does not crash.
         public void Difficulty_ZeroResponses_DoesNotCrash()
         {
             Assert.That(
@@ -89,6 +97,7 @@ namespace App.Tests
         // ========================================
 
         [Test]
+        // Verify discrimination project document example.
         public void Discrimination_ProjectDocumentExample()
         {
             var calc = new DiscriminationCalculator();
@@ -106,6 +115,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify discrimination group sizes.
         public void Discrimination_GroupSizes()
         {
             var calc = new DiscriminationCalculator();
@@ -121,6 +131,7 @@ namespace App.Tests
         [TestCase(0.20, "Marginal", "Revise")]
         [TestCase(0.19, "Poor", "Discard")]
         [TestCase(-0.50, "Poor", "Discard")]
+        // Verify discrimination levels and flags.
         public void Discrimination_LevelsAndFlags(
             double d, string interpretation, string flag)
         {
@@ -134,6 +145,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify discrimination zero group does not crash.
         public void Discrimination_ZeroGroup_DoesNotCrash()
         {
             var calc = new DiscriminationCalculator();
@@ -147,6 +159,7 @@ namespace App.Tests
         // ========================================
 
         [Test]
+        // Verify item analysis ladder group sizes.
         public void ItemAnalysis_Ladder_GroupSizes()
         {
             var result = new ItemAnalyzer()
@@ -165,6 +178,7 @@ namespace App.Tests
         [TestCase(10, 0.6667, 1.000, "Average", "Very Good", "")]
         [TestCase(25, 0.1667, 0.625, "Difficult", "Very Good", "")]
         [TestCase(30, 0.0000, 0.000, "Difficult", "Poor", "Discard")]
+        // Verify item analysis hand computed values.
         public void ItemAnalysis_HandComputedValues(
             int questionId,
             double expectedP,
@@ -195,6 +209,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify item analysis small sample not reliable.
         public void ItemAnalysis_SmallSample_NotReliable()
         {
             var result = new ItemAnalyzer()
@@ -205,6 +220,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify item analysis empty responses.
         public void ItemAnalysis_EmptyResponses()
         {
             var result = new ItemAnalyzer()
@@ -218,14 +234,15 @@ namespace App.Tests
         // ========================================
 
         [Test]
+        // Verify distractors item5.
         public void Distractors_Item5()
         {
             List<ChoiceStatistic> c = new ItemAnalyzer()
                 .AnalyzeChoices(
-                    Ladder(30),
-                    5,
-                    new List<int> { 51, 52 },
-                    51);
+                Ladder(30),
+                5,
+                new List<int> { 51, 52 },
+                51);
 
             Assert.That(c[0].Total, Is.EqualTo(25));
             Assert.That(c[0].Upper, Is.EqualTo(8));
@@ -246,6 +263,7 @@ namespace App.Tests
             new List<double> { 2, 4, 4, 4, 5, 5, 7, 9 };
 
         [Test]
+        // Verify class statistics mean median mode sd.
         public void ClassStatistics_MeanMedianModeSd()
         {
             var s = new ClassStatistics();
@@ -264,6 +282,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify class statistics no mode when all different.
         public void ClassStatistics_NoModeWhenAllDifferent()
         {
             var s = new ClassStatistics();
@@ -274,6 +293,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify class statistics empty list does not crash.
         public void ClassStatistics_EmptyList_DoesNotCrash()
         {
             var s = new ClassStatistics();
@@ -285,6 +305,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify class statistics percentile rank.
         public void ClassStatistics_PercentileRank()
         {
             var values = Enumerable.Range(1, 10)
@@ -297,6 +318,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify class statistics percentile value nearest rank.
         public void ClassStatistics_PercentileValue_NearestRank()
         {
             var values = Enumerable.Range(1, 10)
@@ -313,6 +335,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify class statistics histogram.
         public void ClassStatistics_Histogram()
         {
             var values = new List<double>
@@ -348,6 +371,7 @@ namespace App.Tests
         [TestCase(75, "D")]
         [TestCase(74.99, "F")]
         [TestCase(0, "F")]
+        // Verify grade scale boundaries.
         public void GradeScale_Boundaries(
             double percentage, string expected)
         {
@@ -361,6 +385,7 @@ namespace App.Tests
         // ========================================
 
         [Test]
+        // Verify score calculator passing score.
         public void ScoreCalculator_PassingScore()
         {
             var result = new ScoreCalculator()
@@ -374,6 +399,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify score calculator failing score.
         public void ScoreCalculator_FailingScore()
         {
             var result = new ScoreCalculator()
@@ -385,6 +411,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify score calculator exact passing score.
         public void ScoreCalculator_ExactPassingScore()
         {
             var result = new ScoreCalculator()
@@ -396,6 +423,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify score calculator zero total does not crash.
         public void ScoreCalculator_ZeroTotal_DoesNotCrash()
         {
             var result = new ScoreCalculator()
@@ -407,6 +435,7 @@ namespace App.Tests
         }
 
         [Test]
+        // Verify scoring build answers correct wrong and blank.
         public void Scoring_BuildAnswers_CorrectWrongAndBlank()
         {
             MultipleChoiceQuestion Make(int id)
@@ -441,8 +470,8 @@ namespace App.Tests
 
             var chosen = new Dictionary<int, int>
             {
-                { 1, 11 },
-                { 2, 22 }
+            { 1, 11 },
+            { 2, 22 }
             };
 
             var manager =

@@ -1,35 +1,83 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using App.BLL.Strategies;
 using App.DAL.Interfaces;
 using App.Models.Results;
 using App.Models.Tests;
+
 namespace App.BLL.Managers
 {
+    // Manage scoring operations.
     public class ScoringManager
     {
+        // Keep the required values and services.
         private readonly IQuestionRepository questions;
         private readonly IAttemptRepository attempts;
+        private readonly AssessmentConfigurationManager configuration;
 
         private readonly ScoreCalculator calculator =
             new ScoreCalculator();
 
+        // Set up the scoring manager.
         public ScoringManager(
             IQuestionRepository questions,
-            IAttemptRepository attempts)
+            IAttemptRepository attempts,
+            AssessmentConfigurationManager configuration = null)
         {
             this.questions = questions;
             this.attempts = attempts;
+            this.configuration = configuration;
         }
 
+        // Get student results.
+        public List<TestResult> GetStudentResults(int studentId)
+        {
+            if (studentId <= 0)
+                return new List<TestResult>();
+
+            return attempts.GetResultsForStudent(studentId)
+            ?? new List<TestResult>();
+        }
+
+        // Get student result.
+        public TestResult GetStudentResult(
+            int studentId,
+            int resultId)
+        {
+            if (studentId <= 0 || resultId <= 0)
+                return null;
+
+            return GetStudentResults(studentId)
+                .FirstOrDefault(r =>
+                r.ResultId == resultId &&
+                r.StudentId == studentId);
+        }
+
+        // Get review answers.
+        public List<StudentAnswer> GetReviewAnswers(int studentId, int resultId)
+        {
+            if (GetStudentResult(studentId, resultId) == null)
+                return new List<StudentAnswer>();
+            return attempts.GetReviewAnswers(studentId, resultId);
+        }
+
+        // Get topic performance.
+        public List<TopicPerformance> GetTopicPerformance(int studentId)
+        {
+            if (studentId <= 0)
+                return new List<TopicPerformance>();
+            return attempts.GetTopicPerformanceForStudent(studentId) ?? new List<TopicPerformance>();
+        }
+
+        // Build answers.
         public List<StudentAnswer> BuildAnswers(
             IList<MultipleChoiceQuestion> testQuestions,
             IDictionary<int, int> chosen)
         {
             var answers = new List<StudentAnswer>();
 
+            // Process each q.
             foreach (MultipleChoiceQuestion q in testQuestions)
             {
                 int? choiceId = chosen.ContainsKey(q.QuestionId)
@@ -50,6 +98,7 @@ namespace App.BLL.Managers
             return answers;
         }
 
+        // Submit attempt.
         public TestResult SubmitAttempt(
             int testId,
             int instanceId,
@@ -72,7 +121,7 @@ namespace App.BLL.Managers
                 raw,
                 total,
                 passingPercent,
-                GradeScale.Default());
+                configuration == null ? GradeScale.Default() : configuration.BuildGradeScale());
 
             var result = new TestResult
             {
