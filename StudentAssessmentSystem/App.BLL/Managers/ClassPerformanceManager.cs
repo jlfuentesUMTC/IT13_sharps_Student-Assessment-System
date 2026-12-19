@@ -7,8 +7,10 @@ using App.Models.Results;
 
 namespace App.BLL.Managers
 {
+    // Manage class performance operations.
     public class ClassPerformanceManager
     {
+        // Keep the required values and services.
         private readonly IAttemptRepository attempts;
         private readonly IQuestionRepository questions;
         private readonly AssessmentConfigurationManager configuration;
@@ -16,6 +18,7 @@ namespace App.BLL.Managers
         private readonly ClassStatistics stats =
             new ClassStatistics();
 
+        // Set up the class performance manager.
         public ClassPerformanceManager(
             IAttemptRepository attempts,
             IQuestionRepository questions = null,
@@ -26,6 +29,7 @@ namespace App.BLL.Managers
             this.configuration = configuration;
         }
 
+        // Get results.
         public List<TestResult> GetResults(
             int testId,
             int? sectionId)
@@ -33,6 +37,7 @@ namespace App.BLL.Managers
             return attempts.GetResults(testId, sectionId);
         }
 
+        // Load the data.
         public ClassPerformanceView Load(
             int testId,
             int? sectionId,
@@ -54,7 +59,7 @@ namespace App.BLL.Managers
                 Median = stats.Median(pct),
                 Modes = stats.Mode(pct),
                 StandardDeviation =
-                    stats.StandardDeviation(pct),
+                stats.StandardDeviation(pct),
 
                 Histogram = stats.Histogram(pct),
 
@@ -69,6 +74,7 @@ namespace App.BLL.Managers
                     .ToList()
             };
 
+            // Process each p.
             foreach (double p in new[]
             {
                 90.0, 75.0, 50.0, 25.0, 10.0
@@ -79,7 +85,7 @@ namespace App.BLL.Managers
                 view.Percentiles.Add(new PercentileRow
                 {
                     Label = p + "th Percentile" +
-                        (p == 50 ? " (Median)" : ""),
+                    (p == 50 ? " (Median)" : ""),
 
                     Score = score,
                     Grade = scale.LetterFor(score)
@@ -91,21 +97,26 @@ namespace App.BLL.Managers
 
             return view;
         }
+
+        // Handle populate topics.
         private void PopulateTopics(ClassPerformanceView view,
             int testId, int? sectionId)
         {
             var items = questions.GetByTest(testId);
+            // Process each q.
             foreach (var q in items)
                 view.QuestionTopics[q.QuestionId] = q.TopicName;
 
-            if (view.NeedIntervention.Count == 0) return;
+            if (view.NeedIntervention.Count == 0)
+                return;
 
             var responses = attempts.GetResponses(testId, sectionId)
                 .ToLookup(r => r.StudentId);
             var topics = items.Where(q => q.Points > 0 &&
-                    !string.IsNullOrWhiteSpace(q.TopicName))
-                .GroupBy(q => q.TopicId).ToList();
+                !string.IsNullOrWhiteSpace(q.TopicName))
+                .GroupBy(q => new { q.SubjectId, q.TopicId }).ToList();
 
+            // Process each student.
             foreach (var student in view.NeedIntervention)
             {
                 var answers = responses[student.StudentId].ToList();
@@ -122,7 +133,7 @@ namespace App.BLL.Managers
                 {
                     Name = t.First().TopicName,
                     Ratio = t.Sum(q => byQuestion[q.QuestionId].PointsEarned)
-                        / t.Sum(q => q.Points)
+                    / t.Sum(q => q.Points)
                 }).OrderBy(t => t.Ratio).ThenBy(t => t.Name).FirstOrDefault();
 
                 if (weakest != null)

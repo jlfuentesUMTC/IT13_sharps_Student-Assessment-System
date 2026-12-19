@@ -2,8 +2,10 @@
 
 namespace App.Models.Tests
 {
+    // Define available test.
     public class AvailableTest
     {
+        // Store the record details.
         public int TestId { get; set; }
         public int InstanceId { get; set; }
         public int SectionId { get; set; }
@@ -34,7 +36,10 @@ namespace App.Models.Tests
 
         public bool IsCompleted
         {
-            get { return ResultId.HasValue; }
+            get
+            {
+                return ResultId.HasValue;
+            }
         }
 
         public bool CanStart
@@ -42,11 +47,11 @@ namespace App.Models.Tests
             get
             {
                 return !IsCompleted &&
-                       Status == "Open" &&
-                       ItemCount > 0 &&
-                       DurationMinutes > 0 &&
-                       DateTime.Now >= StartTime &&
-                       DateTime.Now < EndTime;
+                    Status == "Open" &&
+                    ItemCount > 0 &&
+                    DurationMinutes > 0 &&
+                    DateTime.Now >= StartTime &&
+                    DateTime.Now < EndTime;
             }
         }
     }

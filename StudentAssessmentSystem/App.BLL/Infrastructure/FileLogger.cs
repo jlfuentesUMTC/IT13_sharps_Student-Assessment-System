@@ -7,21 +7,32 @@ using System.IO;
 
 namespace App.BLL.Infrastructure
 {
+    // Define file logger.
     public sealed class FileLogger
     {
+        // Keep the required values and services.
         private static readonly FileLogger instance = new FileLogger();
-        public static FileLogger Instance { get { return instance; } }
+        public static FileLogger Instance
+        {
+            get
+            {
+                return instance;
+            }
+        }
 
         private readonly object sync = new object();
         private readonly string logFolder;
 
+        // Set up the file logger.
         private FileLogger()
         {
             logFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs");
         }
 
+        // Handle error.
         public void Error(string message, Exception ex = null)
         {
+            // Run the operation and handle any error.
             try
             {
                 lock (sync)
@@ -32,7 +43,10 @@ namespace App.BLL.Infrastructure
                         + (ex != null ? ex + Environment.NewLine : ""));
                 }
             }
-            catch { /* logging must never crash the app */ }
+            // Handle the error.
+            catch
+            { /* logging must never crash the app */
+            }
         }
     }
 }

@@ -4,6 +4,7 @@ using App.DAL.Repositories;
 
 namespace App.BLL.Infrastructure
 {
+    // Define app services.
     public static class AppServices
     {
         // Jedmarr's authentication service
@@ -20,12 +21,20 @@ namespace App.BLL.Infrastructure
         public static DatabaseMaintenanceManager DatabaseMaintenance { get; private set; }
         public static AssessmentConfigurationManager Configuration { get; private set; }
 
+        private static int? teacherUserId;
+
+        public static void SetTeacherScope(int? signedInTeacherUserId)
+        {
+            teacherUserId = signedInTeacherUserId;
+        }
+
+        // Set up the app services.
         static AppServices()
         {
             IUserRepository users = new UserRepository();
-            IQuestionRepository questions = new QuestionRepository();
-            ITestRepository tests = new TestRepository();
-            IAttemptRepository attempts = new AttemptRepository();
+            IQuestionRepository questions = new QuestionRepository(() => teacherUserId);
+            ITestRepository tests = new TestRepository(() => teacherUserId);
+            IAttemptRepository attempts = new AttemptRepository(() => teacherUserId);
             IConfigurationRepository configuration = new ConfigurationRepository();
 
             // Existing authentication
@@ -39,7 +48,7 @@ namespace App.BLL.Infrastructure
             ClassPerformance = new ClassPerformanceManager(attempts, questions, Configuration);
             Questions = new QuestionManager(questions);
             Users = new UserManager(users);
-            Academic = new AcademicManager(new AcademicRepository());
+            Academic = new AcademicManager(new AcademicRepository(() => teacherUserId));
             DatabaseMaintenance = new DatabaseMaintenanceManager();
         }
     }

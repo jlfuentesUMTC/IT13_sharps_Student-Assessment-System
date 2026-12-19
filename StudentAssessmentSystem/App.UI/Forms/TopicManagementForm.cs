@@ -7,8 +7,10 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the topic management screen.
     public class TopicManagementForm : PageForm
     {
+        // Keep the controls and form state.
         private readonly ComboBox subjectCombo = UiFactory.Combo();
         private readonly DataGridView grid = UiFactory.Grid(new[] { "Topic / Competency", "Description", "Question Count" });
         private readonly TextBox nameBox = UiFactory.TextBox();
@@ -17,6 +19,7 @@ namespace App.UI.Forms
         private List<TopicRecord> records = new List<TopicRecord>();
         private int editingId;
 
+        // Set up the topic management.
         public TopicManagementForm()
         {
             SetHeader("Subject Topics & Competencies", "Maintain the topic catalog used to classify assessment questions.", subjectCombo);
@@ -24,46 +27,86 @@ namespace App.UI.Forms
             grid.AllowUserToAddRows = false;
             grid.AllowUserToDeleteRows = false;
             grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            grid.SelectionChanged += delegate { LoadSelectedIntoEditor(); };
+            // Handle the grid selection changed event.
+            grid.SelectionChanged += delegate
+            {
+                LoadSelectedIntoEditor();
+            };
 
-            Control left = UiFactory.Stack(
+            Control left = UiFactory.GridStack(
                 UiFactory.Row(
-                    UiFactory.Button("Add", ButtonKind.Primary, delegate { BeginAdd(); }),
-                    UiFactory.Button("Edit", ButtonKind.Secondary, delegate { LoadSelectedIntoEditor(); }),
-                    UiFactory.Button("Delete", ButtonKind.Danger, delegate { DeleteSelected(); })),
+                UiFactory.Button("Add", ButtonKind.Primary, delegate
+                {
+                    BeginAdd();
+                }),
+                UiFactory.Button("Edit", ButtonKind.Secondary, delegate
+                {
+                    LoadSelectedIntoEditor();
+                }),
+                UiFactory.Button("Delete", ButtonKind.Danger, delegate
+                {
+                    DeleteSelected();
+                })),
                 grid);
             Control right = UiFactory.Stack(
                 editorTitle,
                 UiFactory.Field("Topic name", nameBox),
                 UiFactory.Field("Description", descriptionBox),
                 UiFactory.Row(
-                    UiFactory.Button("Cancel", ButtonKind.Secondary, delegate { BeginAdd(); }),
-                    UiFactory.Button("Save", ButtonKind.Primary, delegate { SaveTopic(); })));
+                UiFactory.Button("Cancel", ButtonKind.Secondary, delegate
+                {
+                    BeginAdd();
+                }),
+                UiFactory.Button("Save", ButtonKind.Primary, delegate
+                {
+                    SaveTopic();
+                })));
             AddBody(UiFactory.TwoColumns(UiFactory.Card("Topics", left), UiFactory.Card("Topic Editor", right), 66F, 430));
 
-            subjectCombo.SelectedIndexChanged += delegate { LoadTopics(); };
-            Load += delegate { LoadSubjects(); };
+            // Handle the subject combo selected index changed event.
+            subjectCombo.SelectedIndexChanged += delegate
+            {
+                LoadTopics();
+            };
+            // Handle the load event.
+            Load += delegate
+            {
+                LoadSubjects();
+            };
         }
 
+        // Load subjects.
         private void LoadSubjects()
         {
+            // Run the operation and handle any error.
             try
             {
                 subjectCombo.Items.Clear();
-                foreach (LookupItem subject in AppServices.Tests.GetSubjects()) subjectCombo.Items.Add(subject);
-                if (subjectCombo.Items.Count > 0) subjectCombo.SelectedIndex = 0;
-                else LoadTopics();
+                // Process each subject.
+                foreach (LookupItem subject in AppServices.Tests.GetSubjects())
+                    subjectCombo.Items.Add(subject);
+                if (subjectCombo.Items.Count > 0)
+                    subjectCombo.SelectedIndex = 0;
+                else
+                    LoadTopics();
             }
-            catch (Exception ex) { ShowError("Unable to load subjects.\n\n" + ex.Message); }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to load subjects.\n\n" + ex.Message);
+            }
         }
 
+        // Load topics.
         private void LoadTopics()
         {
+            // Run the operation and handle any error.
             try
             {
                 LookupItem subject = subjectCombo.SelectedItem as LookupItem;
                 records = subject == null ? new List<TopicRecord>() : AppServices.Questions.GetTopics(subject.Id);
                 grid.Rows.Clear();
+                // Process each topic.
                 foreach (TopicRecord topic in records)
                 {
                     int row = grid.Rows.Add(topic.Name, topic.Description, topic.QuestionCount);
@@ -71,9 +114,14 @@ namespace App.UI.Forms
                 }
                 BeginAdd();
             }
-            catch (Exception ex) { ShowError("Unable to load topics.\n\n" + ex.Message); }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to load topics.\n\n" + ex.Message);
+            }
         }
 
+        // Handle begin add.
         private void BeginAdd()
         {
             editingId = 0;
@@ -82,24 +130,30 @@ namespace App.UI.Forms
             descriptionBox.Clear();
         }
 
+        // Handle selected topic.
         private TopicRecord SelectedTopic()
         {
             return grid.CurrentRow == null ? null : grid.CurrentRow.Tag as TopicRecord;
         }
 
+        // Load selected into editor.
         private void LoadSelectedIntoEditor()
         {
             TopicRecord topic = SelectedTopic();
-            if (topic == null) return;
+            // Handle a missing topic.
+            if (topic == null)
+                return;
             editingId = topic.TopicId;
             editorTitle.Text = "Edit Topic";
             nameBox.Text = topic.Name;
             descriptionBox.Text = topic.Description;
         }
 
+        // Save topic.
         private void SaveTopic()
         {
             LookupItem subject = subjectCombo.SelectedItem as LookupItem;
+            // Run the operation and handle any error.
             try
             {
                 AppServices.Questions.SaveTopic(new TopicRecord
@@ -112,21 +166,37 @@ namespace App.UI.Forms
                 LoadTopics();
                 ShowInfo("Topic saved successfully.");
             }
-            catch (Exception ex) { ShowError("Unable to save the topic.\n\n" + ex.Message); }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to save the topic.\n\n" + ex.Message);
+            }
         }
 
+        // Delete selected.
         private void DeleteSelected()
         {
             TopicRecord topic = SelectedTopic();
-            if (topic == null) { ShowError("Select a topic first."); return; }
-            if (!Confirm("Delete the topic '" + topic.Name + "'?")) return;
+            // Handle a missing topic.
+            if (topic == null)
+            {
+                ShowError("Select a topic first.");
+                return;
+            }
+            if (!Confirm("Delete the topic '" + topic.Name + "'?"))
+                return;
+            // Run the operation and handle any error.
             try
             {
                 AppServices.Questions.DeleteTopic(topic.TopicId);
                 LoadTopics();
                 ShowInfo("Topic deleted successfully.");
             }
-            catch (Exception ex) { ShowError("Unable to delete the topic.\n\n" + ex.Message); }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to delete the topic.\n\n" + ex.Message);
+            }
         }
     }
 }

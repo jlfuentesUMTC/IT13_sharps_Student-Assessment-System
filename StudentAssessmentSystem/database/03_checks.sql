@@ -2,8 +2,7 @@
 -- 03_checks.sql
 -- Database and statistical verification
 
-USE AssessmentDB;
-GO
+-- Connect explicitly to the desired database before running these read-only checks.
 
 SET NOCOUNT ON;
 

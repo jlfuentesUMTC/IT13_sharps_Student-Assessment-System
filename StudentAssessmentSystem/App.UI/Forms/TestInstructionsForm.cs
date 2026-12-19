@@ -7,15 +7,21 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the test instructions screen.
     public class TestInstructionsForm : PageForm
     {
+        // Keep the controls and form state.
         private AvailableTest selectedTest;
 
         public override string NavKey
         {
-            get { return "AvailableTestsForm"; }
+            get
+            {
+                return "AvailableTestsForm";
+            }
         }
 
+        // Set up the test instructions.
         public TestInstructionsForm()
         {
             SetHeader(
@@ -26,6 +32,7 @@ namespace App.UI.Forms
 
             selectedTest = session.SelectedTest;
 
+            // Check the user role.
             if (session.Role != UserRole.Student ||
                 !session.StudentId.HasValue ||
                 selectedTest == null)
@@ -36,10 +43,12 @@ namespace App.UI.Forms
                 return;
             }
 
+            // Run the operation and handle any error.
             try
             {
                 LoadInstructions();
             }
+            // Handle the error.
             catch (Exception)
             {
                 ShowUnavailable(
@@ -48,18 +57,19 @@ namespace App.UI.Forms
             }
         }
 
+        // Load instructions.
         private void LoadInstructions()
         {
             AppSession session = AppSession.Instance;
 
             AvailableTest latest =
                 AppServices.Tests.GetAvailableTest(
-                    session.StudentId.Value,
-                    selectedTest.InstanceId);
+                session.StudentId.Value,
+                selectedTest.InstanceId);
 
             if (latest == null ||
                 AppServices.Tests.GetAvailabilityStatus(latest)
-                    != "Open")
+                != "Open")
             {
                 ShowUnavailable(
                     "This examination is no longer available.");
@@ -72,8 +82,9 @@ namespace App.UI.Forms
 
             Test test = AppServices.Tests.GetAll()
                 .FirstOrDefault(
-                    t => t.TestId == selectedTest.TestId);
+                t => t.TestId == selectedTest.TestId);
 
+            // Handle a missing test.
             if (test == null)
             {
                 ShowUnavailable(
@@ -123,6 +134,7 @@ namespace App.UI.Forms
 
             begin.Enabled = false;
 
+            // Handle the read checked changed event.
             read.CheckedChanged += delegate
             {
                 begin.Enabled = read.Checked;
@@ -133,47 +145,47 @@ namespace App.UI.Forms
                 UiFactory.Label(test.Title, true),
 
                 UiFactory.Label(
-                    selectedTest.SubjectCode + " - " +
-                    selectedTest.SectionName,
-                    false,
-                    Theme.Muted),
+                selectedTest.SubjectCode + " - " +
+                selectedTest.SectionName,
+                false,
+                Theme.Muted),
 
                 UiFactory.Row(
 
-                    UiFactory.Label(
-                        "Items: " + test.ItemCount,
-                        true),
-
-                    UiFactory.Label(
-                        "Time Limit: " +
-                        test.DurationMinutes + " minutes",
-                        true),
-
-                    UiFactory.Label(
-                        "Passing Score: " +
-                        test.PassingScore.ToString("0.##") + "%",
-                        true),
-
-                    UiFactory.Label(
-                        "Total Points: " +
-                        test.TotalPoints.ToString("0.##"),
-                        true)
-                ),
+                UiFactory.Label(
+                "Items: " + test.ItemCount,
+                true),
 
                 UiFactory.Label(
-                    "Schedule",
-                    true),
+                "Time Limit: " +
+                test.DurationMinutes + " minutes",
+                true),
 
                 UiFactory.Label(
-                    selectedTest.StartTime.ToString(
-                        "MMM dd, yyyy hh:mm tt") +
-                    " - " +
-                    selectedTest.EndTime.ToString(
-                        "MMM dd, yyyy hh:mm tt")),
+                "Passing Score: " +
+                test.PassingScore.ToString("0.##") + "%",
+                true),
 
                 UiFactory.Label(
-                    "Instructions",
-                    true),
+                "Total Points: " +
+                test.TotalPoints.ToString("0.##"),
+                true)
+            ),
+
+                UiFactory.Label(
+                "Schedule",
+                true),
+
+                UiFactory.Label(
+                selectedTest.StartTime.ToString(
+                "MMM dd, yyyy hh:mm tt") +
+                " - " +
+                selectedTest.EndTime.ToString(
+                "MMM dd, yyyy hh:mm tt")),
+
+                UiFactory.Label(
+                "Instructions",
+                true),
 
                 UiFactory.Label(instructions),
 
@@ -183,25 +195,27 @@ namespace App.UI.Forms
 
                 UiFactory.Row(
 
-                    UiFactory.NavButton(
-                        "Back",
-                        "AvailableTestsForm"),
+                UiFactory.NavButton(
+                "Back",
+                "AvailableTestsForm"),
 
-                    begin
-                )
+                begin
+            )
             );
 
             AddBody(
                 UiFactory.Card(
-                    "Before You Begin",
-                    details,
-                    480));
+                "Before You Begin",
+                details,
+                480));
         }
 
+        // Handle begin test.
         private void BeginTest()
         {
             AppSession session = AppSession.Instance;
 
+            // Check the user role.
             if (session.Role != UserRole.Student ||
                 !session.StudentId.HasValue ||
                 selectedTest == null)
@@ -212,16 +226,17 @@ namespace App.UI.Forms
                 return;
             }
 
+            // Run the operation and handle any error.
             try
             {
                 AvailableTest latest =
                     AppServices.Tests.GetAvailableTest(
-                        session.StudentId.Value,
-                        selectedTest.InstanceId);
+                    session.StudentId.Value,
+                    selectedTest.InstanceId);
 
                 if (latest == null ||
                     AppServices.Tests.GetAvailabilityStatus(latest)
-                        != "Open")
+                    != "Open")
                 {
                     MessageBox.Show(
                         "This examination is no longer open.",
@@ -241,6 +256,7 @@ namespace App.UI.Forms
                 MainForm.Current.ShowDialogByName(
                     "TestTakingForm");
             }
+            // Handle the error.
             catch (Exception)
             {
                 MessageBox.Show(
@@ -252,23 +268,24 @@ namespace App.UI.Forms
             }
         }
 
+        // Show unavailable.
         private void ShowUnavailable(string message)
         {
             AddBody(
                 UiFactory.Card(
-                    "Test Unavailable",
-                    UiFactory.Stack(
+                "Test Unavailable",
+                UiFactory.Stack(
 
-                        UiFactory.Label(
-                            message,
-                            true,
-                            Theme.DangerText),
+                UiFactory.Label(
+                message,
+                true,
+                Theme.DangerText),
 
-                        UiFactory.NavButton(
-                            "Back to Available Tests",
-                            "AvailableTestsForm")
-                    ),
-                    180));
+                UiFactory.NavButton(
+                "Back to Available Tests",
+                "AvailableTestsForm")
+            ),
+                180));
         }
     }
 }

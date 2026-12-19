@@ -1,13 +1,18 @@
 -- Student Assessment System
 -- Fresh database only. Do not run against existing cloud data.
 
-USE AssessmentDB;
-GO
 
 SET XACT_ABORT ON;
+IF DB_NAME() IN ('master','model','msdb','tempdb')
+    THROW 50002, 'Select a dedicated empty application database.', 1;
 IF EXISTS (SELECT 1 FROM Users) OR EXISTS (SELECT 1 FROM GradingScales) OR EXISTS (SELECT 1 FROM Subjects)
+   OR EXISTS (SELECT 1 FROM SystemSettings) OR EXISTS (SELECT 1 FROM AcademicTerms)
     THROW 50001, 'Seed requires an empty database. Do not reset existing data without a backup.', 1;
 BEGIN TRANSACTION;
+
+DECLARE @Today DATE = CONVERT(DATE,DATEADD(HOUR,8,SYSUTCDATETIME()));
+DECLARE @StartYear INT = YEAR(@Today) - CASE WHEN MONTH(@Today)<8 THEN 1 ELSE 0 END;
+DECLARE @AcademicYear NVARCHAR(20)=CONCAT(@StartYear,'-',@StartYear+1);
 
 DECLARE @AdminHash   NVARCHAR(100) = '$2a$11$.BN2rQ93zz9DR0DTwYLG.e5uz5Qek0FaP8hK2dX8pfzTyT95k5/Cy';
 DECLARE @TeacherHash NVARCHAR(100) = '$2a$11$LfJMoYb9T7AVEclAAICequKhQ.m9jlxQzBVF7NDhkpQEZ9b2Tty0.';
@@ -21,9 +26,9 @@ INSERT INTO SystemSettings (SettingKey, SettingValue) VALUES
 
 -- ===== term, subjects, topics =====
 INSERT INTO AcademicTerms (Name, AcademicYear, StartDate, EndDate, IsCurrent) VALUES
-('1st Semester', 'AY 2026-2027', '2026-08-11', '2026-12-19', 1),
-('2nd Semester', 'AY 2026-2027', '2027-01-11', '2027-05-22', 0),
-('Summer Term', 'AY 2025-2026', '2026-06-01', '2026-07-24', 0);
+('1st Semester', @AcademicYear, DATEFROMPARTS(@StartYear,8,11), DATEFROMPARTS(@StartYear,12,19), CASE WHEN MONTH(@Today)>=8 THEN 1 ELSE 0 END),
+('2nd Semester', @AcademicYear, DATEFROMPARTS(@StartYear+1,1,11), DATEFROMPARTS(@StartYear+1,5,22), CASE WHEN MONTH(@Today) BETWEEN 1 AND 5 THEN 1 ELSE 0 END),
+('Summer', @AcademicYear, DATEFROMPARTS(@StartYear+1,6,1), DATEFROMPARTS(@StartYear+1,7,24), CASE WHEN MONTH(@Today) BETWEEN 6 AND 7 THEN 1 ELSE 0 END);
 
 INSERT INTO Subjects (Code, Title, Description, Units) VALUES
 ('IT 13', 'Computer Programming 2 (C#)', 'Control structures, loops, methods, arrays, OOP basics.', 3),
@@ -44,35 +49,39 @@ CROSS JOIN (VALUES
 WHERE s.Code = 'IT 13';
 
 -- ===== staff accounts =====
-INSERT INTO Users (Username, PasswordHash, FullName, Role) VALUES
-('carlo.reyes',    @AdminHash,   'Carlo Reyes', 'Admin'),
-('andrea.santos', @TeacherHash, 'Ms. Andrea Santos', 'Teacher'),
-('paolo.bautista', @TeacherHash, 'Engr. Paolo Bautista', 'Teacher');
+INSERT INTO Users (Username, PasswordHash, FullName, FirstName, LastName, MiddleInitial, Role) VALUES
+('carlo.reyes', @AdminHash, 'Carlo Reyes', 'Carlo','Reyes', NULL,'Admin'),
+('andrea.santos', @TeacherHash, 'Andrea Santos', 'Andrea','Santos',NULL,'Teacher'),
+('paolo.bautista', @TeacherHash, 'Paolo Bautista', 'Paolo','Bautista',NULL,'Teacher'),
+('maria.cruz', @TeacherHash, 'Maria L. Cruz', 'Maria','Cruz','L','Teacher'),
+('james.delacruz', @TeacherHash, 'James R. Dela Cruz', 'James','Dela Cruz','R','Teacher'),
+('lyka.mendoza', @TeacherHash, 'Lyka A. Mendoza', 'Lyka','Mendoza','A','Teacher');
 
-INSERT INTO Teachers (UserId, Department)
-SELECT UserId, 'IT Department' FROM Users WHERE Role = 'Teacher';
+INSERT INTO Teachers (UserId, EmployeeNo, Department, Email)
+SELECT UserId, CONCAT('FAC-', RIGHT('0000'+CONVERT(varchar(4),UserId),4)), 'IT Department',
+       CONCAT(Username,'@example.invalid') FROM Users WHERE Role='Teacher';
 
--- ===== 60 students =====
-SELECT i,
+-- Exactly 40 fictional students. Retain existing sample login 2026-01452.
+SELECT CASE WHEN i=40 THEN 52 ELSE i END AS i,
     CHOOSE((i - 1) % 12 + 1, 'Kevin', 'Clarisse', 'Joshua', 'Miguel', 'Patricia', 'Daniel',
            'Samantha', 'Rafael', 'Denise', 'Marco', 'Bea', 'Ryan') AS FirstName,
     CHOOSE((i * 7) % 15 + 1, 'Alcantara', 'Bautista', 'Castillo', 'Delos Reyes', 'Torres',
            'Mendoza', 'Aquino', 'Abad', 'Navarro', 'Ramos', 'Villanueva', 'Lim', 'Ocampo',
-           'Evangelista', 'Del Rosario') AS LastName
+           'Evangelista', 'Del Rosario') AS LastName,
+    CHOOSE((i-1)%8+1,'A','B','C','D','L','M','R','S') AS MiddleInitial
 INTO #Pool
-FROM (SELECT TOP (60) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS i
-      FROM sys.all_objects) AS n;
+FROM (SELECT TOP (40) ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS i FROM sys.all_objects) AS n;
 
-INSERT INTO Users (Username, PasswordHash, FullName, Role)
-SELECT CONCAT('2026-0', 1400 + i), @StudentHash, CONCAT(FirstName, ' ', LastName), 'Student'
-FROM #Pool;
+UPDATE #Pool SET FirstName='Miguel',LastName='Torres' WHERE i=52;
 
-INSERT INTO Students (UserId, StudentNumber, LastName, FirstName, Email, ContactNo)
-SELECT u.UserId, u.Username, p.LastName, p.FirstName,
-       LOWER(LEFT(p.FirstName, 1)) + '.' + LOWER(REPLACE(p.LastName, ' ', '')) + '@umtagum.edu.ph',
-       CONCAT('0917-000-', RIGHT('0000' + CAST(p.i AS VARCHAR(4)), 4))
-FROM #Pool p
-JOIN Users u ON u.Username = CONCAT('2026-0', 1400 + p.i);
+INSERT INTO Users (Username, PasswordHash, FullName, FirstName, LastName, MiddleInitial, Role)
+SELECT CONCAT('2026-0', 1400 + i), @StudentHash, CONCAT(FirstName,' ',MiddleInitial,'. ',LastName),
+       FirstName,LastName,MiddleInitial,'Student' FROM #Pool;
+
+INSERT INTO Students (UserId, StudentNumber, LastName, FirstName, MiddleInitial, Email)
+SELECT u.UserId, u.Username, p.LastName, p.FirstName, p.MiddleInitial,
+       CONCAT(u.Username,'@example.invalid')
+FROM #Pool p JOIN Users u ON u.Username = CONCAT('2026-0',1400+p.i);
 
 -- ===== sections and enrollment (student 2026-01452 is Miguel Torres in BSIT 1-A) =====
 INSERT INTO Sections (SubjectId, TermId, SectionName)
@@ -152,8 +161,8 @@ INSERT INTO #Q (QNo, TopicName, QText, Diff, Cog, A, B, C, D, Correct, E, S) VAL
     'Average', 'Understand', 'Initialize a new object', 'Destroy an object',
     'Declare a namespace', 'Import a library', 'A', 60, 9);
 
-INSERT INTO Questions (TopicId, CreatedBy, QuestionText, Difficulty, CognitiveLevel, Points)
-SELECT t.TopicId, (SELECT UserId FROM Users WHERE Username = 'andrea.santos'),
+INSERT INTO Questions (SubjectId, TopicId, CreatedBy, QuestionText, Difficulty, CognitiveLevel, Points)
+SELECT t.SubjectId,t.TopicId, (SELECT UserId FROM Users WHERE Username = 'andrea.santos'),
        q.QText, q.Diff, q.Cog, 1
 FROM #Q q
 JOIN Topics t ON t.Name = q.TopicName
@@ -182,7 +191,8 @@ SELECT (SELECT TestId FROM Tests), q.QuestionId, 1, q.QNo FROM #Q q;
 
 INSERT INTO TestInstances (TestId, SectionId, StartTime, EndTime, RandomizeQuestions,
                            RandomizeChoices, ShowCorrectAnswers, AllowReview, Status)
-SELECT t.TestId, sec.SectionId, '2026-11-20T10:00:00', '2026-11-20T11:30:00', 1, 1, 0, 1, 'Closed'
+SELECT t.TestId, sec.SectionId, DATEADD(HOUR,10,CONVERT(datetime2,DATEADD(DAY,-7,@Today))),
+       DATEADD(MINUTE,690,CONVERT(datetime2,DATEADD(DAY,-7,@Today))), 1, 1, 0, 1, 'Closed'
 FROM Tests t CROSS JOIN Sections sec;
 
 -- ===== answers made by a fixed formula =====
@@ -320,12 +330,66 @@ WHERE sec.SectionName = 'BSIT 1-A'
   AND s.Code = 'IT 13'
   AND t.IsCurrent = 1;
 
+-- Additional subject-only MCQs (10 in IT 11, 10 in IT 12).
+CREATE TABLE #ExtraQuestions (SubjectCode nvarchar(20), QText nvarchar(500),
+    A nvarchar(500), B nvarchar(500), C nvarchar(500), D nvarchar(500), Correct int);
+INSERT INTO #ExtraQuestions VALUES
+(N'IT 11', N'What is an algorithm?', N'A step-by-step solution to a problem', N'A physical memory chip', N'A type of computer monitor', N'A syntax error', 1),
+(N'IT 11', N'Which construct repeats instructions while a condition is true?', N'Sequence', N'Loop', N'Comment', N'Constant', 2),
+(N'IT 11', N'What is the purpose of a variable?', N'To permanently delete a file', N'To display a comment', N'To store a value that may change', N'To start a computer', 3),
+(N'IT 11', N'Which data type represents true or false?', N'String', N'Integer', N'Character', N'Boolean', 4),
+(N'IT 11', N'What is an input in a program?', N'Data provided to the program', N'The final result only', N'A compiler error', N'The source-code filename', 1),
+(N'IT 11', N'If x is 4 and x becomes x + 3, what is x?', N'3', N'7', N'12', N'4', 2),
+(N'IT 11', N'Which symbol is usually used to test equality in C-like languages?', N'=', N'<=', N'==', N'!=', 3),
+(N'IT 11', N'Why are comments used in source code?', N'To change the processor speed', N'To prevent every runtime error', N'To store secret passwords', N'To explain the code to readers', 4),
+(N'IT 11', N'What does a conditional statement do?', N'Chooses an action based on a condition', N'Repeats forever automatically', N'Allocates every array', N'Deletes the program', 1),
+(N'IT 11', N'What does debugging mean?', N'Converting all text to uppercase', N'Finding and correcting errors', N'Installing an operating system', N'Writing only comments', 2),
+(N'IT 12', N'Which data structure follows last-in, first-out?', N'Stack', N'Queue', N'Graph', N'Heap', 1),
+(N'IT 12', N'What is the typical time complexity of binary search on a sorted array?', N'O(n squared)', N'O(log n)', N'O(n)', N'O(1) for every input', 2),
+(N'IT 12', N'Which structure follows first-in, first-out?', N'Binary tree', N'Stack', N'Queue', N'Set', 3),
+(N'IT 12', N'Which sorting algorithm repeatedly exchanges adjacent out-of-order elements?', N'Binary search', N'Depth-first search', N'Hashing', N'Bubble sort', 4),
+(N'IT 12', N'What is the time complexity of linear search in the worst case?', N'O(n)', N'O(log n)', N'O(1)', N'O(n squared)', 1),
+(N'IT 12', N'What does a node in a linked list usually contain?', N'Only the list length', N'A value and a link to another node', N'A fixed array of all values', N'A sorting rule', 2),
+(N'IT 12', N'What is the maximum number of children of a binary tree node?', N'Zero', N'One', N'Two', N'Three', 3),
+(N'IT 12', N'Which operation removes the top item from a stack?', N'Enqueue', N'Peek', N'Push', N'Pop', 4),
+(N'IT 12', N'What is a hash collision?', N'Two keys mapping to the same hash location', N'Deleting the final list node', N'A sorted array becoming empty', N'The same recursive call returning twice', 1),
+(N'IT 12', N'Which traversal explores a graph level by level?', N'Depth-first search', N'Breadth-first search', N'Insertion sort', N'Binary search', 2);
+INSERT INTO Questions (SubjectId,TopicId,CreatedBy,QuestionText,Difficulty,CognitiveLevel,Points)
+SELECT s.SubjectId,NULL,u.UserId,e.QText,'Easy','Understand',1
+FROM #ExtraQuestions e JOIN Subjects s ON s.Code=e.SubjectCode
+JOIN Users u ON u.Username=CASE WHEN e.SubjectCode='IT 11' THEN 'paolo.bautista' ELSE 'maria.cruz' END;
+INSERT INTO QuestionChoices (QuestionId,ChoiceText,IsCorrect,DisplayOrder)
+SELECT q.QuestionId,v.ChoiceText,CASE WHEN v.Ord=e.Correct THEN 1 ELSE 0 END,v.Ord
+FROM #ExtraQuestions e JOIN Subjects s ON s.Code=e.SubjectCode
+JOIN Questions q ON q.SubjectId=s.SubjectId AND q.QuestionText=e.QText
+CROSS APPLY (VALUES (1,e.A),(2,e.B),(3,e.C),(4,e.D)) v(Ord,ChoiceText);
+DROP TABLE #ExtraQuestions;
+
+-- Enroll demo students in the other two subjects as well.
+INSERT INTO Sections (SubjectId,TermId,SectionName)
+SELECT s.SubjectId,t.TermId,'BSIT 1-A' FROM Subjects s CROSS JOIN AcademicTerms t
+WHERE s.Code IN ('IT 11','IT 12') AND t.IsCurrent=1;
+INSERT INTO SectionStudents (SectionId,StudentId)
+SELECT sec.SectionId,st.StudentId FROM Sections sec JOIN Subjects s ON s.SubjectId=sec.SubjectId
+CROSS JOIN Students st WHERE s.Code IN ('IT 11','IT 12');
+INSERT INTO TeacherAssignments (SectionId,TeacherId)
+SELECT sec.SectionId,teacher.TeacherId FROM Sections sec JOIN Subjects s ON s.SubjectId=sec.SubjectId
+JOIN Users u ON u.Username=CASE WHEN s.Code='IT 11' THEN 'paolo.bautista' ELSE 'maria.cruz' END
+JOIN Teachers teacher ON teacher.UserId=u.UserId WHERE s.Code IN ('IT 11','IT 12');
+
+IF (SELECT COUNT(*) FROM Teachers)<>5 OR (SELECT COUNT(*) FROM Students)<>40
+   OR (SELECT COUNT(*) FROM Subjects)<>3 OR (SELECT COUNT(*) FROM Questions)<>40
+    THROW 50006, 'Unexpected demo data counts. Seed stopped.', 1;
+
 DROP TABLE #Roster;
 DROP TABLE #Q;
 DROP TABLE #Pool;
 
 COMMIT TRANSACTION;
 
-SELECT (SELECT COUNT(*) FROM Students) AS Students, (SELECT COUNT(*) FROM Questions) AS Questions,
+SELECT (SELECT COUNT(*) FROM Teachers) AS Teachers, (SELECT COUNT(*) FROM Students) AS Students,
+       (SELECT COUNT(*) FROM Subjects) AS Subjects, (SELECT COUNT(*) FROM Questions) AS Questions,
        (SELECT COUNT(*) FROM TestResults) AS Results, (SELECT COUNT(*) FROM StudentAnswers) AS Answers;
+SELECT s.Code,s.Title,COUNT(q.QuestionId) AS Questions
+FROM Subjects s LEFT JOIN Questions q ON q.SubjectId=s.SubjectId GROUP BY s.Code,s.Title ORDER BY s.Code;
 GO

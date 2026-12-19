@@ -12,8 +12,10 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the test results screen.
     public class TestResultsForm : PageForm
     {
+        // Keep the controls and form state.
         private readonly DataGridView scoresGrid;
 
         private readonly ComboBox testComboBox;
@@ -37,19 +39,23 @@ namespace App.UI.Forms
 
         private const int PageSize = 10;
 
+        // Set up the test results.
         public TestResultsForm()
         {
             SetHeader(
                 "Test Results",
                 "IT 13 - Computer Programming 2 (C#)",
                 UiFactory.Button(
-                    "Export",
-                    ButtonKind.Secondary,
-                    delegate { ExportCsv(); }),
+                "Export",
+                ButtonKind.Secondary,
+                delegate
+                {
+                    ExportCsv();
+                }),
                 UiFactory.NavButton(
-                    "View Item Analysis",
-                    "ItemAnalysisViewerForm",
-                    ButtonKind.Primary));
+                "View Item Analysis",
+                "ItemAnalysisViewerForm",
+                ButtonKind.Primary));
 
             // Assessment and section filters
             testComboBox =
@@ -64,9 +70,9 @@ namespace App.UI.Forms
             AddBody(UiFactory.Card(
                 "Filters",
                 UiFactory.Row(
-                    testComboBox,
-                    sectionComboBox,
-                    detailsLabel),
+                testComboBox,
+                sectionComboBox,
+                detailsLabel),
                 100));
 
             // Statistical cards
@@ -159,18 +165,18 @@ namespace App.UI.Forms
 
             scoresCard = UiFactory.Card(
                 "Student Scores",
-                UiFactory.Stack(
-                    scoresGrid,
-                    UiFactory.Label(
-                        "Grading Scale: A (90-100), " +
-                        "B (85-89), C (80-84), " +
-                        "D (75-79), F (<75)",
-                        false,
-                        Theme.Muted),
-                    UiFactory.Row(
-                        previousButton,
-                        pageLabel,
-                        nextButton)),
+                UiFactory.GridStack(
+                scoresGrid,
+                UiFactory.Label(
+                "Grading Scale: A (90-100), " +
+                "B (85-89), C (80-84), " +
+                "D (75-79), F (<75)",
+                false,
+                Theme.Muted),
+                UiFactory.Row(
+                previousButton,
+                pageLabel,
+                nextButton)),
                 470);
 
             AddBody(scoresCard);
@@ -182,6 +188,7 @@ namespace App.UI.Forms
                     LoadSections();
             };
 
+            // Handle the section combo box selected index changed event.
             sectionComboBox.SelectedIndexChanged += delegate
             {
                 if (!loading)
@@ -195,6 +202,7 @@ namespace App.UI.Forms
             LoadTests();
         }
 
+        // Get test ID.
         private int? GetTestId()
         {
             Test test =
@@ -205,6 +213,7 @@ namespace App.UI.Forms
                 : test.TestId;
         }
 
+        // Get section ID.
         private int? GetSectionId()
         {
             Section section =
@@ -215,6 +224,7 @@ namespace App.UI.Forms
                 : section.SectionId;
         }
 
+        // Get section name.
         private string GetSectionName()
         {
             Section section =
@@ -225,10 +235,12 @@ namespace App.UI.Forms
                 : section.SectionName;
         }
 
+        // Load tests.
         private void LoadTests()
         {
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 testComboBox.DataSource = null;
@@ -240,6 +252,7 @@ namespace App.UI.Forms
                 testComboBox.DataSource =
                     AppServices.Tests.GetAll();
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 MessageBox.Show(
@@ -249,6 +262,7 @@ namespace App.UI.Forms
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
@@ -257,10 +271,12 @@ namespace App.UI.Forms
             LoadSections();
         }
 
+        // Load sections.
         private void LoadSections()
         {
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 sectionComboBox.DataSource = null;
@@ -278,7 +294,7 @@ namespace App.UI.Forms
                 {
                     foreach (Section section in
                         AppServices.Tests.GetSections(
-                            testId.Value))
+                        testId.Value))
                     {
                         sectionComboBox.Items.Add(section);
                     }
@@ -286,6 +302,7 @@ namespace App.UI.Forms
 
                 sectionComboBox.SelectedIndex = 0;
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 sectionComboBox.Items.Clear();
@@ -301,6 +318,7 @@ namespace App.UI.Forms
 
                 return;
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
@@ -309,10 +327,12 @@ namespace App.UI.Forms
             LoadResults();
         }
 
+        // Load results.
         private void LoadResults()
         {
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 ClearResults();
@@ -326,13 +346,13 @@ namespace App.UI.Forms
                 // and Jedmarr's attempt repository.
                 currentResults =
                     AppServices.ClassPerformance
-                        .GetResults(
-                            testId.Value,
-                            GetSectionId())
-                        .OrderBy(r => r.StudentName)
-                        .ThenBy(r => r.StudentNumber)
-                        .ThenBy(r => r.ResultId)
-                        .ToList();
+                    .GetResults(
+                    testId.Value,
+                    GetSectionId())
+                    .OrderBy(r => r.StudentName)
+                    .ThenBy(r => r.StudentNumber)
+                    .ThenBy(r => r.ResultId)
+                    .ToList();
 
                 currentPage = 1;
 
@@ -350,6 +370,7 @@ namespace App.UI.Forms
 
                 DisplayPage();
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 ClearResults();
@@ -361,12 +382,14 @@ namespace App.UI.Forms
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
             }
         }
 
+        // Update stats.
         private void UpdateStats()
         {
             int submitted = currentResults.Count;
@@ -374,17 +397,17 @@ namespace App.UI.Forms
             double average = submitted == 0
                 ? 0
                 : currentResults.Average(
-                    r => r.Percentage);
+                r => r.Percentage);
 
             double highest = submitted == 0
                 ? 0
                 : currentResults.Max(
-                    r => r.Percentage);
+                r => r.Percentage);
 
             double lowest = submitted == 0
                 ? 0
                 : currentResults.Min(
-                    r => r.Percentage);
+                r => r.Percentage);
 
             int passed = currentResults.Count(
                 r => r.Passed);
@@ -411,6 +434,7 @@ namespace App.UI.Forms
                 ? "-"
                 : passRate.ToString("0.0") + "%";
 
+            // Repeat while the condition is true.
             while (statsContainer.Controls.Count > 0)
             {
                 statsContainer.Controls[0].Dispose();
@@ -418,45 +442,47 @@ namespace App.UI.Forms
 
             Control stats = UiFactory.Stats(
                 UiFactory.Stat(
-                    "Submitted",
-                    submitted.ToString()),
+                "Submitted",
+                submitted.ToString()),
 
                 UiFactory.Stat(
-                    "Average",
-                    averageText),
+                "Average",
+                averageText),
 
                 UiFactory.Stat(
-                    "Highest",
-                    highestText,
-                    "Top score",
-                    Theme.SuccessText),
+                "Highest",
+                highestText,
+                "Top score",
+                Theme.SuccessText),
 
                 UiFactory.Stat(
-                    "Lowest",
-                    lowestText,
-                    "Needs intervention",
-                    Theme.DangerText),
+                "Lowest",
+                lowestText,
+                "Needs intervention",
+                Theme.DangerText),
 
                 UiFactory.Stat(
-                    "Pass Rate",
-                    passRateText,
-                    passed + " Passed - " +
-                    failed + " Failed"));
+                "Pass Rate",
+                passRateText,
+                passed + " Passed - " +
+                failed + " Failed"));
 
             stats.Dock = DockStyle.Fill;
 
             statsContainer.Controls.Add(stats);
         }
 
+        // Get total pages.
         private int GetTotalPages()
         {
             return Math.Max(
                 1,
                 (int)Math.Ceiling(
-                    currentResults.Count /
-                    (double)PageSize));
+                currentResults.Count /
+                (double)PageSize));
         }
 
+        // Get row values.
         private object[] GetRowValues(TestResult result)
         {
             return new object[]
@@ -466,8 +492,8 @@ namespace App.UI.Forms
                 result.StudentName,
 
                 result.RawScore.ToString("0.##") +
-                    " / " +
-                    result.TotalPoints.ToString("0.##"),
+                " / " +
+                result.TotalPoints.ToString("0.##"),
 
                 result.Percentage.ToString("0.##") + "%",
 
@@ -482,6 +508,7 @@ namespace App.UI.Forms
             };
         }
 
+        // Handle display page.
         private void DisplayPage()
         {
             scoresGrid.Rows.Clear();
@@ -494,9 +521,10 @@ namespace App.UI.Forms
 
             IEnumerable<TestResult> pageResults =
                 currentResults
-                    .Skip((currentPage - 1) * PageSize)
-                    .Take(PageSize);
+                .Skip((currentPage - 1) * PageSize)
+                .Take(PageSize);
 
+            // Process each result.
             foreach (TestResult result in pageResults)
             {
                 scoresGrid.Rows.Add(
@@ -514,6 +542,7 @@ namespace App.UI.Forms
                 currentPage < totalPages;
         }
 
+        // Clear results.
         private void ClearResults()
         {
             currentResults.Clear();
@@ -532,11 +561,13 @@ namespace App.UI.Forms
                 "Student Scores");
         }
 
+        // Update card title.
         private void UpdateCardTitle(
             Control parent,
             string prefix,
             string title)
         {
+            // Process each control.
             foreach (Control control in parent.Controls)
             {
                 Label label = control as Label;
@@ -558,6 +589,7 @@ namespace App.UI.Forms
             }
         }
 
+        // Handle escape CSV.
         private string EscapeCsv(object value)
         {
             string text =
@@ -582,8 +614,10 @@ namespace App.UI.Forms
                 "\"";
         }
 
+        // Export CSV.
         private void ExportCsv()
         {
+            // Handle an empty list.
             if (currentResults.Count == 0)
             {
                 MessageBox.Show(
@@ -595,6 +629,7 @@ namespace App.UI.Forms
                 return;
             }
 
+            // Use the dialog.
             using (SaveFileDialog dialog =
                 new SaveFileDialog
                 {
@@ -606,6 +641,7 @@ namespace App.UI.Forms
                     DialogResult.OK)
                     return;
 
+                // Run the operation and handle any error.
                 try
                 {
                     StringBuilder csv =
@@ -614,11 +650,11 @@ namespace App.UI.Forms
                     // Export column headers.
                     csv.AppendLine(
                         string.Join(
-                            ",",
-                            scoresGrid.Columns
-                                .Cast<DataGridViewColumn>()
-                                .Select(c =>
-                                    EscapeCsv(c.HeaderText))));
+                        ",",
+                        scoresGrid.Columns
+                        .Cast<DataGridViewColumn>()
+                        .Select(c =>
+                        EscapeCsv(c.HeaderText))));
 
                     // Export all filtered results,
                     // not just the current page.
@@ -627,10 +663,10 @@ namespace App.UI.Forms
                     {
                         csv.AppendLine(
                             string.Join(
-                                ",",
-                                GetRowValues(result)
-                                    .Select(v =>
-                                        EscapeCsv(v))));
+                            ",",
+                            GetRowValues(result)
+                            .Select(v =>
+                            EscapeCsv(v))));
                     }
 
                     File.WriteAllText(
@@ -641,6 +677,7 @@ namespace App.UI.Forms
                     ShowInfo(
                         "Results exported successfully.");
                 }
+                // Handle the error.
                 catch (Exception ex)
                 {
                     MessageBox.Show(

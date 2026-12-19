@@ -1,10 +1,11 @@
-﻿
-using System;
+﻿using System;
 
 namespace App.BLL.Strategies
 {
+    // Define score result.
     public class ScoreResult
     {
+        // Keep the required values and services.
         public double RawScore { get; set; }
         public double TotalPoints { get; set; }
         public double Percentage { get; set; }
@@ -12,8 +13,10 @@ namespace App.BLL.Strategies
         public bool Passed { get; set; }
     }
 
+    // Define score calculator.
     public class ScoreCalculator
     {
+        // Calculate the data.
         public ScoreResult Calculate(
             double rawScore,
             double totalPoints,
@@ -23,7 +26,7 @@ namespace App.BLL.Strategies
             double percentage = totalPoints <= 0
                 ? 0
                 : Math.Round(
-                    rawScore / totalPoints * 100.0, 2);
+                rawScore / totalPoints * 100.0, 2);
 
             return new ScoreResult
             {

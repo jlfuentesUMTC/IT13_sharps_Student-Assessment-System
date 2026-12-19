@@ -10,8 +10,10 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the admin dashboard screen.
     public class AdminDashboardForm : PageForm
     {
+        // Keep the controls and form state.
         private readonly Panel statsPanel = new Panel { Height = 110, Dock = DockStyle.Top };
         private readonly DataGridView recent = UiFactory.Grid(new[] { "Updated", "Assessment", "Type", "Status" });
         private readonly Label termName = UiFactory.Label("No current academic term", true);
@@ -19,6 +21,7 @@ namespace App.UI.Forms
         private readonly Label databaseStatus = UiFactory.Label("Checking...", true, Theme.Muted);
         private readonly Label verifiedAt = UiFactory.Label(string.Empty, false, Theme.Muted);
 
+        // Set up the admin dashboard.
         public AdminDashboardForm()
         {
             SetHeader("System Overview", "UM Tagum College - UM Visayan Campus");
@@ -42,20 +45,26 @@ namespace App.UI.Forms
                 UiFactory.Card("Recently Updated Assessments", recent),
                 UiFactory.Card("Current Academic Term", term),
                 66F,
-                300));
+                320));
 
             AddBody(UiFactory.Card("Quick Shortcuts", UiFactory.Row(
                 UiFactory.NavButton("User Management", "UserManagementForm"),
                 UiFactory.NavButton("Academic Terms", "AcademicTermManagementForm"),
                 UiFactory.NavButton("Subjects", "SubjectManagementForm"),
                 UiFactory.NavButton("Sections", "SectionManagementForm"),
-                UiFactory.NavButton("System Configuration", "SystemConfigurationForm")), 100));
+                UiFactory.NavButton("System Configuration", "SystemConfigurationForm")), 132));
 
-            Load += delegate { LoadDashboard(); };
+            // Handle the load event.
+            Load += delegate
+            {
+                LoadDashboard();
+            };
         }
 
+        // Load the dashboard data.
         private void LoadDashboard()
         {
+            // Run the operation and handle any error.
             try
             {
                 List<User> users = AppServices.Users.GetAll();
@@ -79,9 +88,11 @@ namespace App.UI.Forms
                 statsPanel.Controls.Add(cards);
 
                 recent.Rows.Clear();
+                // Process each test.
                 foreach (Test test in tests.OrderByDescending(t => t.UpdatedAt).Take(8))
                     recent.Rows.Add(test.UpdatedAt.ToString("MMM dd, yyyy h:mm tt"), test.Title, test.TestType, test.Status);
 
+                // Handle a missing current.
                 if (current == null)
                 {
                     termName.Text = "No current academic term";
@@ -97,6 +108,7 @@ namespace App.UI.Forms
                 databaseStatus.ForeColor = Theme.SuccessText;
                 verifiedAt.Text = "Verified: " + DateTime.Now.ToString("MMM dd, yyyy h:mm tt");
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 databaseStatus.Text = "Unavailable";

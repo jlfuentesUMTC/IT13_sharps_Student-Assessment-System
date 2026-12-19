@@ -1,21 +1,25 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace App.BLL.Strategies
 {
+    // Define grade range.
     public class GradeRange
     {
+        // Keep the required values and services.
         public string Letter { get; set; }
         public double MinPercent { get; set; }
         public double MaxPercent { get; set; }
     }
 
+    // Define grade scale.
     public class GradeScale
     {
+        // Keep the required values and services.
         public List<GradeRange> Ranges { get; private set; }
 
+        // Set up the grade scale.
         public GradeScale(IEnumerable<GradeRange> ranges)
         {
             Ranges = ranges
@@ -23,6 +27,7 @@ namespace App.BLL.Strategies
                 .ToList();
         }
 
+        // Handle default.
         public static GradeScale Default()
         {
             return new GradeScale(new List<GradeRange>
@@ -64,10 +69,12 @@ namespace App.BLL.Strategies
             });
         }
 
+        // Handle letter for.
         public string LetterFor(double percentage)
         {
             double p = Math.Round(percentage, 2);
 
+            // Process each r.
             foreach (GradeRange r in Ranges)
             {
                 if (p >= r.MinPercent)

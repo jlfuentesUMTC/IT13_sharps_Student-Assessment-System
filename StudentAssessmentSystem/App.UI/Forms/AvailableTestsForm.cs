@@ -8,8 +8,10 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the available tests screen.
     public class AvailableTestsForm : PageForm
     {
+        // Keep the controls and form state.
         private readonly DataGridView grid;
         private readonly ComboBox statusFilter;
         private readonly Label countLabel;
@@ -17,6 +19,7 @@ namespace App.UI.Forms
         private List<AvailableTest> availableTests =
             new List<AvailableTest>();
 
+        // Set up the available tests.
         public AvailableTestsForm()
         {
             AppSession session = AppSession.Instance;
@@ -47,6 +50,12 @@ namespace App.UI.Forms
                 Cursor = Cursors.Hand
             };
 
+            UiHelper.StyleButton(refreshButton, ButtonKind.Secondary);
+            refreshButton.AutoSize = false;
+            refreshButton.Width = 90;
+            refreshButton.Height = 32;
+            UiHelper.RoundButton(refreshButton);
+
             grid = UiFactory.Grid(new[]
             {
                 "Title",
@@ -74,6 +83,7 @@ namespace App.UI.Forms
 
             grid.CellDoubleClick += GridCellDoubleClick;
 
+            // Handle the grid cell click event.
             grid.CellClick += delegate (
                 object sender,
                 DataGridViewCellEventArgs e)
@@ -85,11 +95,13 @@ namespace App.UI.Forms
                     OpenSelectedTest(e.RowIndex);
             };
 
+            // Handle the status filter selected index changed event.
             statusFilter.SelectedIndexChanged += delegate
             {
                 RenderTests();
             };
 
+            // Handle the refresh button click event.
             refreshButton.Click += delegate
             {
                 LoadTests();
@@ -97,18 +109,19 @@ namespace App.UI.Forms
 
             AddBody(
                 UiFactory.Card(
-                    "Available Tests",
-                    UiFactory.Stack(
-                        UiFactory.Row(
-                            statusFilter,
-                            refreshButton,
-                            countLabel),
-                        grid),
-                    520));
+                "Available Tests",
+                UiFactory.GridStack(
+                UiFactory.Row(
+                statusFilter,
+                refreshButton,
+                countLabel),
+                grid),
+                520));
 
             LoadTests();
         }
 
+        // Load tests.
         private void LoadTests()
         {
             AppSession session = AppSession.Instance;
@@ -116,6 +129,7 @@ namespace App.UI.Forms
             availableTests.Clear();
             grid.Rows.Clear();
 
+            // Check the user role.
             if (session.Role != UserRole.Student ||
                 !session.StudentId.HasValue)
             {
@@ -130,14 +144,16 @@ namespace App.UI.Forms
                 return;
             }
 
+            // Run the operation and handle any error.
             try
             {
                 availableTests =
                     AppServices.Tests.GetAvailableTests(
-                        session.StudentId.Value);
+                    session.StudentId.Value);
 
                 RenderTests();
             }
+            // Handle the error.
             catch (Exception)
             {
                 countLabel.Text = "Unable to load tests.";
@@ -151,6 +167,7 @@ namespace App.UI.Forms
             }
         }
 
+        // Draw tests.
         private void RenderTests()
         {
             grid.Rows.Clear();
@@ -158,6 +175,7 @@ namespace App.UI.Forms
             string selectedStatus =
                 Convert.ToString(statusFilter.SelectedItem);
 
+            // Process each test.
             foreach (AvailableTest test in availableTests)
             {
                 string status =
@@ -183,7 +201,7 @@ namespace App.UI.Forms
                     test.SectionName,
                     test.TestType,
                     test.StartTime.ToString(
-                        "MMM dd, yyyy hh:mm tt"),
+                    "MMM dd, yyyy hh:mm tt"),
                     test.DurationMinutes + " min",
                     status,
                     action);
@@ -201,6 +219,7 @@ namespace App.UI.Forms
             grid.ClearSelection();
         }
 
+        // Apply status color.
         private void ApplyStatusColor(
             DataGridViewRow row,
             string status)
@@ -234,6 +253,7 @@ namespace App.UI.Forms
             row.Cells[7].Style.ForeColor = color;
         }
 
+        // Handle grid cell double click.
         private void GridCellDoubleClick(
             object sender,
             DataGridViewCellEventArgs e)
@@ -249,6 +269,7 @@ namespace App.UI.Forms
             OpenSelectedTest(e.RowIndex);
         }
 
+        // Open selected test.
         private void OpenSelectedTest(int rowIndex)
         {
             if (rowIndex < 0 ||
@@ -269,14 +290,16 @@ namespace App.UI.Forms
                 return;
             }
 
+            // Run the operation and handle any error.
             try
             {
                 // Retrieve fresh data before opening the test.
                 AvailableTest latest =
                     AppServices.Tests.GetAvailableTest(
-                        session.StudentId.Value,
-                        selected.InstanceId);
+                    session.StudentId.Value,
+                    selected.InstanceId);
 
+                // Handle a missing latest.
                 if (latest == null)
                 {
                     MessageBox.Show(
@@ -288,7 +311,7 @@ namespace App.UI.Forms
 
                 string status =
                     AppServices.Tests.GetAvailabilityStatus(
-                        latest);
+                    latest);
 
                 if (status == "Open")
                 {
@@ -327,6 +350,7 @@ namespace App.UI.Forms
 
                 LoadTests();
             }
+            // Handle the error.
             catch (Exception)
             {
                 MessageBox.Show(

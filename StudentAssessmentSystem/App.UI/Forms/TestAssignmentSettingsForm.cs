@@ -9,9 +9,16 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the test assignment settings screen.
     public class TestAssignmentSettingsForm : PageForm
     {
-        public override string NavKey { get { return "TestListForm"; } }
+        public override string NavKey
+        {
+            get
+            {
+                return "TestListForm";
+            }
+        }
         private readonly CheckedListBox sections = new CheckedListBox { Height = 140, Dock = DockStyle.Fill };
         private readonly DateTimePicker start = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "MM/dd/yyyy, hh:mm tt", Width = 220 };
         private readonly DateTimePicker end = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "MM/dd/yyyy, hh:mm tt", Width = 220 };
@@ -21,37 +28,58 @@ namespace App.UI.Forms
         private readonly CheckBox allowReview = new CheckBox { Text = "Allow answer review", Checked = true, AutoSize = true };
         private Test test;
 
+        // Set up the test assignment settings.
         public TestAssignmentSettingsForm()
         {
             SetHeader("Assign Test", "Choose sections, schedule, and delivery settings.");
-            start.Value = DateTime.Now.AddHours(1); end.Value = DateTime.Now.AddHours(2);
+            start.Value = DateTime.Now.AddHours(1);
+            end.Value = DateTime.Now.AddHours(2);
             Control schedule = UiFactory.Stack(UiFactory.Field("Start", start), UiFactory.Field("End", end));
             AddBody(UiFactory.TwoColumns(UiFactory.Card("Sections", sections, 220), UiFactory.Card("Schedule", schedule, 220), 55F, 240));
             Control settings = UiFactory.Stack(randomQuestions, randomChoices, showAnswers, allowReview);
             AddBody(UiFactory.Card("Test Settings", settings, 180));
             AddBody(UiFactory.Row(UiFactory.NavButton("Cancel", "TestListForm"), UiFactory.Button("Assign Test", ButtonKind.Primary, delegate
-            { SaveAssignment(); })));
-            Load += delegate { LoadAssignment(); };
+            {
+                SaveAssignment();
+            })));
+            // Handle the load event.
+            Load += delegate
+            {
+                LoadAssignment();
+            };
         }
 
+        // Load assignment.
         private void LoadAssignment()
         {
+            // Run the operation and handle any error.
             try
             {
                 test = AppServices.Tests.GetAll().FirstOrDefault(t => t.TestId == AppSession.Instance.SelectedTestId);
-                if (test == null) throw new InvalidOperationException("Select a test from the test list.");
+                // Handle a missing test.
+                if (test == null)
+                    throw new InvalidOperationException("Select a test from the test list.");
                 Text = "Assign " + test.Title;
                 sections.Items.Clear();
-                foreach (Section section in AppServices.Tests.GetSectionsBySubject(test.SubjectId)) sections.Items.Add(section);
+                // Process each section.
+                foreach (Section section in AppServices.Tests.GetSectionsBySubject(test.SubjectId))
+                    sections.Items.Add(section);
             }
-            catch (Exception ex) { ShowError("Unable to load assignment details.\n\n" + ex.Message); }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to load assignment details.\n\n" + ex.Message);
+            }
         }
 
+        // Save assignment.
         private void SaveAssignment()
         {
+            // Run the operation and handle any error.
             try
             {
                 var instances = new List<TestInstance>();
+                // Process each value.
                 foreach (object value in sections.CheckedItems)
                 {
                     Section section = (Section)value;
@@ -61,9 +89,14 @@ namespace App.UI.Forms
                         AllowReview = allowReview.Checked, Status = start.Value <= DateTime.Now ? "Open" : "Scheduled" });
                 }
                 AppServices.Tests.Assign(test.TestId, instances);
-                ShowInfo("Test assigned."); MainForm.Current.ShowPage("TestListForm");
+                ShowInfo("Test assigned.");
+                MainForm.Current.ShowPage("TestListForm");
             }
-            catch (Exception ex) { ShowError("Unable to assign the test.\n\n" + ex.Message); }
+            // Handle the error.
+            catch (Exception ex)
+            {
+                ShowError("Unable to assign the test.\n\n" + ex.Message);
+            }
         }
     }
 }

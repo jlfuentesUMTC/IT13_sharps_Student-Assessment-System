@@ -9,12 +9,15 @@ using App.Models.Academic;
 
 namespace App.DAL.Repositories
 {
+    // Read and save configuration data.
     public class ConfigurationRepository : IConfigurationRepository
     {
+        // Get grade scale.
         public List<GradeScaleRecord> GetGradeScale()
         {
             DataTable table = Db.Query("SELECT ScaleId,Letter,MinPercent,MaxPercent FROM GradingScales ORDER BY MinPercent DESC");
             var result = new List<GradeScaleRecord>();
+            // Process each row.
             foreach (DataRow row in table.Rows)
                 result.Add(new GradeScaleRecord
                 {
@@ -26,11 +29,14 @@ namespace App.DAL.Repositories
             return result;
         }
 
+        // Get settings.
         public AssessmentRuleSettings GetSettings()
         {
             DataTable table = Db.Query("SELECT SettingKey,SettingValue FROM SystemSettings");
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (DataRow row in table.Rows) values[Convert.ToString(row["SettingKey"])] = Convert.ToString(row["SettingValue"]);
+            // Process each row.
+            foreach (DataRow row in table.Rows)
+                values[Convert.ToString(row["SettingKey"])] = Convert.ToString(row["SettingValue"]);
             return new AssessmentRuleSettings
             {
                 PassingScore = ReadDouble(values, "PassingScore", 75),
@@ -44,18 +50,24 @@ namespace App.DAL.Repositories
             };
         }
 
+        // Save grade scale.
         public void SaveGradeScale(IList<GradeScaleRecord> ranges)
         {
+            // Use a database connection.
             using (SqlConnection connection = DbConnectionFactory.Create())
             {
                 connection.Open();
+                // Use a database transaction.
                 using (SqlTransaction transaction = connection.BeginTransaction())
                 {
+                    // Run the operation and handle any error.
                     try
                     {
                         Execute(connection, transaction, "DELETE FROM GradingScales");
+                        // Process each range.
                         foreach (GradeScaleRecord range in ranges)
                         {
+                            // Prepare the database command.
                             using (SqlCommand command = new SqlCommand(
                                 "INSERT INTO GradingScales (Letter,MinPercent,MaxPercent) VALUES (@letter,@min,@max)", connection, transaction))
                             {
@@ -67,33 +79,44 @@ namespace App.DAL.Repositories
                         }
                         transaction.Commit();
                     }
-                    catch { transaction.Rollback(); throw; }
+                    // Handle the error.
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
                 }
             }
         }
 
+        // Save settings.
         public void SaveSettings(AssessmentRuleSettings settings)
         {
             var values = new Dictionary<string, string>
             {
-                { "PassingScore", Format(settings.PassingScore) },
-                { "UpperLowerFraction", Format(settings.GroupFraction) },
-                { "MinResponses", settings.MinResponses.ToString(CultureInfo.InvariantCulture) },
-                { "EasyCutoff", Format(settings.EasyAbove) },
-                { "DifficultCutoff", Format(settings.DifficultBelow) },
-                { "VeryGoodD", Format(settings.VeryGoodFrom) },
-                { "GoodD", Format(settings.GoodFrom) },
-                { "MarginalD", Format(settings.MarginalFrom) }
+            { "PassingScore", Format(settings.PassingScore) },
+            { "UpperLowerFraction", Format(settings.GroupFraction) },
+            { "MinResponses", settings.MinResponses.ToString(CultureInfo.InvariantCulture) },
+            { "EasyCutoff", Format(settings.EasyAbove) },
+            { "DifficultCutoff", Format(settings.DifficultBelow) },
+            { "VeryGoodD", Format(settings.VeryGoodFrom) },
+            { "GoodD", Format(settings.GoodFrom) },
+            { "MarginalD", Format(settings.MarginalFrom) }
             };
+            // Use a database connection.
             using (SqlConnection connection = DbConnectionFactory.Create())
             {
                 connection.Open();
+                // Use a database transaction.
                 using (SqlTransaction transaction = connection.BeginTransaction())
                 {
+                    // Run the operation and handle any error.
                     try
                     {
+                        // Process each value.
                         foreach (KeyValuePair<string, string> value in values)
                         {
+                            // Prepare the database command.
                             using (SqlCommand command = new SqlCommand(
                                 "MERGE SystemSettings AS target USING (SELECT @key AS SettingKey,@value AS SettingValue) AS source " +
                                 "ON target.SettingKey=source.SettingKey WHEN MATCHED THEN UPDATE SET SettingValue=source.SettingValue " +
@@ -107,16 +130,25 @@ namespace App.DAL.Repositories
                         }
                         transaction.Commit();
                     }
-                    catch { transaction.Rollback(); throw; }
+                    // Handle the error.
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
                 }
             }
         }
 
+        // Run the database command.
         private static void Execute(SqlConnection connection, SqlTransaction transaction, string sql)
         {
-            using (SqlCommand command = new SqlCommand(sql, connection, transaction)) command.ExecuteNonQuery();
+            // Prepare the database command.
+            using (SqlCommand command = new SqlCommand(sql, connection, transaction))
+                command.ExecuteNonQuery();
         }
 
+        // Read double.
         private static double ReadDouble(IDictionary<string, string> values, string key, double fallback)
         {
             string text;
@@ -125,6 +157,10 @@ namespace App.DAL.Repositories
                 ? parsed : fallback;
         }
 
-        private static string Format(double value) { return value.ToString("0.####", CultureInfo.InvariantCulture); }
+        // Build the formatted value.
+        private static string Format(double value)
+        {
+            return value.ToString("0.####", CultureInfo.InvariantCulture);
+        }
     }
 }

@@ -1,25 +1,36 @@
+using App.BLL.Infrastructure;
+using App.Models.Academic;
 using App.Models.Tests;
 
 namespace App.UI.Helpers
 {
+    // List the user role values.
     public enum UserRole
     {
         Admin,
-        Teacher,
-        Student
+            Teacher,
+            Student
     }
 
+    // Define app session.
     public sealed class AppSession
     {
+        // Keep the controls and form state.
         private static readonly AppSession instance =
             new AppSession();
 
         public static AppSession Instance
         {
-            get { return instance; }
+            get
+            {
+                return instance;
+            }
         }
 
-        private AppSession() { }
+        // Set up the app session.
+        private AppSession()
+        {
+        }
 
         public int UserId { get; private set; }
         public int? StudentId { get; private set; }
@@ -35,9 +46,17 @@ namespace App.UI.Helpers
 
         public string Term
         {
-            get { return "1st Semester, AY 2026-2027"; }
+            get
+            {
+                // Read the current term selected by the administrator.
+                AcademicTerm current = AppServices.Academic.GetTerms().Find(term => term.IsCurrent);
+                return current == null
+                    ? "No current academic term"
+                    : current.Name + ", AY " + current.AcademicYear;
+            }
         }
 
+        // Check the credentials and sign in the user.
         public void Login(
             string username,
             string fullName,
@@ -48,10 +67,12 @@ namespace App.UI.Helpers
             Username = username;
             FullName = fullName;
             Role = role;
+            AppServices.SetTeacherScope(role == UserRole.Teacher ? (int?)0 : null);
 
             ClearTestSelection();
         }
 
+        // Check the credentials and sign in the user.
         public void Login(
             int userId,
             int? studentId,
@@ -63,8 +84,10 @@ namespace App.UI.Helpers
 
             UserId = userId;
             StudentId = studentId;
+            AppServices.SetTeacherScope(role == UserRole.Teacher ? (int?)userId : null);
         }
 
+        // Clear test selection.
         public void ClearTestSelection()
         {
             SelectedTest = null;
@@ -73,6 +96,7 @@ namespace App.UI.Helpers
             SelectedTestId = null;
         }
 
+        // Handle logout.
         public void Logout()
         {
             UserId = 0;
@@ -80,6 +104,7 @@ namespace App.UI.Helpers
             Username = null;
             FullName = null;
             Role = UserRole.Student;
+            AppServices.SetTeacherScope(null);
 
             ClearTestSelection();
         }

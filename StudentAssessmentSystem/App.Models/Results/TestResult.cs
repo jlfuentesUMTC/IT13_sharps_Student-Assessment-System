@@ -2,8 +2,10 @@ using System;
 
 namespace App.Models.Results
 {
+    // Define test result.
     public class TestResult
     {
+        // Store the record details.
         public int ResultId { get; set; }
         public int InstanceId { get; set; }
         public int StudentId { get; set; }

@@ -9,8 +9,10 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the base screen.
     public class BaseForm : Form
     {
+        // Set up the base.
         public BaseForm()
         {
             Font = Theme.Base;
@@ -20,16 +22,19 @@ namespace App.UI.Forms
             AutoScaleMode = AutoScaleMode.Dpi;
         }
 
+        // Show error.
         protected void ShowError(string message)
         {
             MessageBox.Show(message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
+        // Show info.
         protected void ShowInfo(string message)
         {
             MessageBox.Show(message, "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
+        // Handle confirm.
         protected bool Confirm(string message)
         {
             return MessageBox.Show(message, "Confirm", MessageBoxButtons.YesNo,

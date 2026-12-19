@@ -2,8 +2,10 @@ using System;
 
 namespace App.Models.Tests
 {
+    // Define test schedule summary.
     public class TestScheduleSummary
     {
+        // Store the record details.
         public int InstanceId { get; set; }
         public int TestId { get; set; }
         public int SectionId { get; set; }
@@ -16,6 +18,7 @@ namespace App.Models.Tests
         public int StudentCount { get; set; }
         public int ResultCount { get; set; }
 
+        // Return the display text.
         public override string ToString()
         {
             return Title + " - " + SectionName + " (" + StartTime.ToString("MMM dd, h:mm tt") + ")";

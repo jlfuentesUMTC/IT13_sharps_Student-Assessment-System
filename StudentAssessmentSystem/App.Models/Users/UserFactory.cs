@@ -2,8 +2,10 @@ using System;
 
 namespace App.Models.Users
 {
+    // Define user factory.
     public static class UserFactory
     {
+        // Create the data.
         public static User Create(string role)
         {
             switch (role)

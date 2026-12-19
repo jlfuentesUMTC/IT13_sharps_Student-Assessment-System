@@ -1,7 +1,9 @@
 namespace App.Models.Academic
 {
+    // Define section.
     public class Section
     {
+        // Store the record details.
         public int SectionId { get; set; }
         public int SubjectId { get; set; }
         public int TermId { get; set; }
@@ -10,6 +12,11 @@ namespace App.Models.Academic
         public string SubjectName { get; set; }
         public string TermName { get; set; }
         public string TeacherName { get; set; }
-        public override string ToString() { return SectionName + " (" + StudentCount + " students)"; }
+
+        // Return the display text.
+        public override string ToString()
+        {
+            return SectionName + " (" + StudentCount + " students)";
+        }
     }
 }

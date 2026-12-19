@@ -1,4 +1,3 @@
-
 using System;
 using System.Drawing;
 using System.Linq;
@@ -12,8 +11,10 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the item analysis viewer screen.
     public class ItemAnalysisViewerForm : PageForm
     {
+        // Keep the controls and form state.
         private readonly Panel lowSamplePanel = new Panel();
         private readonly Label responseLabel = new Label();
 
@@ -36,14 +37,15 @@ namespace App.UI.Forms
         private ItemAnalysisResult currentResult;
         private bool loading;
 
+        // Set up the item analysis viewer.
         public ItemAnalysisViewerForm()
         {
             SetHeader(
                 "Item Analysis Viewer",
                 "Difficulty Index (P), Discrimination Index (D), and Distractor Effectiveness",
                 UiFactory.NavButton(
-                    "Export Report",
-                    "ReportViewerForm"));
+                "Export Report",
+                "ReportViewerForm"));
 
             // Analysis filters
             subjectComboBox = UiFactory.Combo("All Subjects");
@@ -62,11 +64,11 @@ namespace App.UI.Forms
             AddBody(UiFactory.Card(
                 "Analysis Filters",
                 UiFactory.Row(
-                    subjectComboBox,
-                    testComboBox,
-                    sectionComboBox,
-                    responseLabel,
-                    groupLabel),
+                subjectComboBox,
+                testComboBox,
+                sectionComboBox,
+                responseLabel,
+                groupLabel),
                 100));
 
             // Low-sample warning
@@ -122,6 +124,7 @@ namespace App.UI.Forms
             itemsGrid.SelectionMode =
                 DataGridViewSelectionMode.FullRowSelect;
 
+            // Handle the items grid row pre paint event.
             itemsGrid.RowPrePaint += delegate (
                 object sender,
                 DataGridViewRowPrePaintEventArgs e)
@@ -173,6 +176,7 @@ namespace App.UI.Forms
             };
 
             chart.Series.Add(series);
+            UiHelper.StyleChart(chart);
 
             choicesGrid = UiFactory.Grid(new[]
             {
@@ -197,23 +201,23 @@ namespace App.UI.Forms
             // Existing interpretation rules
             Control rules = UiFactory.Stack(
                 UiFactory.Label(
-                    "Difficulty Index (P = Correct / Total)",
-                    true),
+                "Difficulty Index (P = Correct / Total)",
+                true),
 
                 UiFactory.Label(
-                    "P > 0.75 Easy\n" +
-                    "0.25-0.75 Average\n" +
-                    "P < 0.25 Difficult"),
+                "P > 0.75 Easy\n" +
+                "0.25-0.75 Average\n" +
+                "P < 0.25 Difficult"),
 
                 UiFactory.Label(
-                    "Discrimination Index (D = Upper 27% - Lower 27%)",
-                    true),
+                "Discrimination Index (D = Upper 27% - Lower 27%)",
+                true),
 
                 UiFactory.Label(
-                    "D >= 0.40 Very Good\n" +
-                    "0.30-0.39 Good\n" +
-                    "0.20-0.29 Marginal (Revise)\n" +
-                    "D < 0.20 Poor (Discard)"));
+                "D >= 0.40 Very Good\n" +
+                "0.30-0.39 Good\n" +
+                "0.20-0.29 Marginal (Revise)\n" +
+                "D < 0.20 Poor (Discard)"));
 
             distractorCard = UiFactory.Card(
                 "Distractor Analysis",
@@ -222,8 +226,8 @@ namespace App.UI.Forms
             AddBody(UiFactory.TwoColumns(
                 distractorCard,
                 UiFactory.Card(
-                    "Interpretation Rules",
-                    rules),
+                "Interpretation Rules",
+                rules),
                 65F,
                 370));
 
@@ -234,18 +238,21 @@ namespace App.UI.Forms
                     LoadTests();
             };
 
+            // Handle the test combo box selected index changed event.
             testComboBox.SelectedIndexChanged += delegate
             {
                 if (!loading)
                     LoadSections();
             };
 
+            // Handle the section combo box selected index changed event.
             sectionComboBox.SelectedIndexChanged += delegate
             {
                 if (!loading)
                     LoadItems();
             };
 
+            // Handle the items grid selection changed event.
             itemsGrid.SelectionChanged += delegate
             {
                 if (!loading)
@@ -259,26 +266,35 @@ namespace App.UI.Forms
             LoadSubjects();
         }
 
+        // Load subjects.
         private void LoadSubjects()
         {
             loading = true;
+            // Run the operation and handle any error.
             try
             {
                 subjectComboBox.Items.Clear();
                 subjectComboBox.Items.Add("All Subjects");
+                // Process each subject.
                 foreach (LookupItem subject in AppServices.Tests.GetSubjects())
                     subjectComboBox.Items.Add(subject);
                 subjectComboBox.SelectedIndex = 0;
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 MessageBox.Show("Unable to load subjects.\n\n" + ex.Message,
                     "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            finally { loading = false; }
+            // Clean up after the operation.
+            finally
+            {
+                loading = false;
+            }
             LoadTests();
         }
 
+        // Get test ID.
         private int? GetTestId()
         {
             Test test =
@@ -289,6 +305,7 @@ namespace App.UI.Forms
                 : test.TestId;
         }
 
+        // Get section ID.
         private int? GetSectionId()
         {
             Section section =
@@ -299,10 +316,12 @@ namespace App.UI.Forms
                 : section.SectionId;
         }
 
+        // Load tests.
         private void LoadTests()
         {
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 testComboBox.DataSource = null;
@@ -316,6 +335,7 @@ namespace App.UI.Forms
                     .Where(t => subject == null || t.SubjectId == subject.Id)
                     .ToList();
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 MessageBox.Show(
@@ -325,6 +345,7 @@ namespace App.UI.Forms
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
@@ -333,10 +354,12 @@ namespace App.UI.Forms
             LoadSections();
         }
 
+        // Load sections.
         private void LoadSections()
         {
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 sectionComboBox.DataSource = null;
@@ -354,7 +377,7 @@ namespace App.UI.Forms
                 {
                     foreach (Section section in
                         AppServices.Tests.GetSections(
-                            testId.Value))
+                        testId.Value))
                     {
                         sectionComboBox.Items.Add(section);
                     }
@@ -362,6 +385,7 @@ namespace App.UI.Forms
 
                 sectionComboBox.SelectedIndex = 0;
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 sectionComboBox.Items.Clear();
@@ -377,6 +401,7 @@ namespace App.UI.Forms
 
                 return;
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
@@ -385,12 +410,14 @@ namespace App.UI.Forms
             LoadItems();
         }
 
+        // Load items.
         private void LoadItems()
         {
             int? testId = GetTestId();
 
             loading = true;
 
+            // Run the operation and handle any error.
             try
             {
                 ClearAnalysis();
@@ -400,8 +427,8 @@ namespace App.UI.Forms
 
                 currentResult =
                     AppServices.ItemAnalysis.Analyze(
-                        testId.Value,
-                        GetSectionId());
+                    testId.Value,
+                    GetSectionId());
 
                 responseLabel.Text =
                     currentResult.StudentCount +
@@ -437,8 +464,8 @@ namespace App.UI.Forms
                         item.Discrimination.ToString("0.000"),
                         item.Interpretation,
                         string.IsNullOrEmpty(item.Flag)
-                            ? "-"
-                            : item.Flag);
+                        ? "-"
+                        : item.Flag);
 
                     itemsGrid.Rows[index].Tag =
                         item.QuestionId;
@@ -469,6 +496,7 @@ namespace App.UI.Forms
                     itemsGrid.Rows[0].Selected = true;
                 }
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 ClearAnalysis();
@@ -480,6 +508,7 @@ namespace App.UI.Forms
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
+            // Clean up after the operation.
             finally
             {
                 loading = false;
@@ -488,6 +517,7 @@ namespace App.UI.Forms
             LoadSelectedItem();
         }
 
+        // Load selected item.
         private void LoadSelectedItem()
         {
             series.Points.Clear();
@@ -513,14 +543,16 @@ namespace App.UI.Forms
             int questionId =
                 (int)itemsGrid.CurrentRow.Tag;
 
+            // Run the operation and handle any error.
             try
             {
                 var choices =
                     AppServices.ItemAnalysis.AnalyzeChoices(
-                        testId.Value,
-                        GetSectionId(),
-                        questionId);
+                    testId.Value,
+                    GetSectionId(),
+                    questionId);
 
+                // Process each choice.
                 foreach (ChoiceStatistic choice in choices)
                 {
                     string label = choice.Letter;
@@ -530,8 +562,8 @@ namespace App.UI.Forms
 
                     int pointIndex =
                         series.Points.AddXY(
-                            label,
-                            choice.Total);
+                        label,
+                        choice.Total);
 
                     series.Points[pointIndex].Color =
                         Theme.Primary;
@@ -551,6 +583,7 @@ namespace App.UI.Forms
                     "Distractor Analysis",
                     "Distractor Analysis - " + itemName);
             }
+            // Handle the error.
             catch (Exception ex)
             {
                 series.Points.Clear();
@@ -565,12 +598,14 @@ namespace App.UI.Forms
             }
         }
 
+        // Update stats.
         private void UpdateStats(
             int easy,
             int average,
             int difficult,
             int flagged)
         {
+            // Repeat while the condition is true.
             while (statsContainer.Controls.Count > 0)
             {
                 statsContainer.Controls[0].Dispose();
@@ -578,28 +613,29 @@ namespace App.UI.Forms
 
             Control stats = UiFactory.Stats(
                 UiFactory.Stat(
-                    "Easy (P > 0.75)",
-                    easy.ToString()),
+                "Easy (P > 0.75)",
+                easy.ToString()),
 
                 UiFactory.Stat(
-                    "Average (0.25-0.75)",
-                    average.ToString()),
+                "Average (0.25-0.75)",
+                average.ToString()),
 
                 UiFactory.Stat(
-                    "Difficult (P < 0.25)",
-                    difficult.ToString()),
+                "Difficult (P < 0.25)",
+                difficult.ToString()),
 
                 UiFactory.Stat(
-                    "Flagged (D < 0.30)",
-                    flagged.ToString(),
-                    "Review required",
-                    Theme.DangerText));
+                "Flagged (D < 0.30)",
+                flagged.ToString(),
+                "Review required",
+                Theme.DangerText));
 
             stats.Dock = DockStyle.Fill;
 
             statsContainer.Controls.Add(stats);
         }
 
+        // Clear analysis.
         private void ClearAnalysis()
         {
             currentResult = null;
@@ -629,11 +665,13 @@ namespace App.UI.Forms
                 "Distractor Analysis");
         }
 
+        // Update card title.
         private void UpdateCardTitle(
             Control parent,
             string prefix,
             string title)
         {
+            // Process each control.
             foreach (Control control in parent.Controls)
             {
                 Label label = control as Label;

@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 
 namespace App.Models.Results
 {
+    // Define item statistic.
     public class ItemStatistic
     {
+        // Store the record details.
         public int QuestionId { get; set; }
         public int ItemNumber { get; set; }
         public int Responses { get; set; }

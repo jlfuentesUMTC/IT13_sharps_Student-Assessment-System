@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 
 namespace App.BLL.Analysis
 {
+    // Define analysis settings.
     public class AnalysisSettings
     {
+        // Keep the required values and services.
         public double GroupFraction { get; set; } = 0.27;
         public int MinResponses { get; set; } = 30;
         public double EasyAbove { get; set; } = 0.75;

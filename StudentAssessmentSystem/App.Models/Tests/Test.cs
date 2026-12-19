@@ -2,8 +2,10 @@ using System;
 
 namespace App.Models.Tests
 {
+    // Define test.
     public class Test
     {
+        // Store the record details.
         public int TestId { get; set; }
         public int SubjectId { get; set; }
         public int CreatedBy { get; set; }

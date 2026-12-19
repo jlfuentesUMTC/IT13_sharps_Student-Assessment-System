@@ -1,7 +1,9 @@
 namespace App.Models.Academic
 {
+    // Define teacher record.
     public class TeacherRecord
     {
+        // Store the record details.
         public int TeacherId { get; set; }
         public int UserId { get; set; }
         public string FullName { get; set; }
@@ -12,6 +14,10 @@ namespace App.Models.Academic
         public string ContactNo { get; set; }
         public int AssignedSections { get; set; }
 
-        public override string ToString() { return FullName; }
+        // Return the display text.
+        public override string ToString()
+        {
+            return FullName;
+        }
     }
 }

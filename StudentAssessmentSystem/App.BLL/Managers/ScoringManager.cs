@@ -8,8 +8,10 @@ using App.Models.Tests;
 
 namespace App.BLL.Managers
 {
+    // Manage scoring operations.
     public class ScoringManager
     {
+        // Keep the required values and services.
         private readonly IQuestionRepository questions;
         private readonly IAttemptRepository attempts;
         private readonly AssessmentConfigurationManager configuration;
@@ -17,6 +19,7 @@ namespace App.BLL.Managers
         private readonly ScoreCalculator calculator =
             new ScoreCalculator();
 
+        // Set up the scoring manager.
         public ScoringManager(
             IQuestionRepository questions,
             IAttemptRepository attempts,
@@ -27,15 +30,17 @@ namespace App.BLL.Managers
             this.configuration = configuration;
         }
 
+        // Get student results.
         public List<TestResult> GetStudentResults(int studentId)
         {
             if (studentId <= 0)
                 return new List<TestResult>();
 
             return attempts.GetResultsForStudent(studentId)
-                ?? new List<TestResult>();
+            ?? new List<TestResult>();
         }
 
+        // Get student result.
         public TestResult GetStudentResult(
             int studentId,
             int resultId)
@@ -45,10 +50,11 @@ namespace App.BLL.Managers
 
             return GetStudentResults(studentId)
                 .FirstOrDefault(r =>
-                    r.ResultId == resultId &&
-                    r.StudentId == studentId);
+                r.ResultId == resultId &&
+                r.StudentId == studentId);
         }
 
+        // Get review answers.
         public List<StudentAnswer> GetReviewAnswers(int studentId, int resultId)
         {
             if (GetStudentResult(studentId, resultId) == null)
@@ -56,18 +62,22 @@ namespace App.BLL.Managers
             return attempts.GetReviewAnswers(studentId, resultId);
         }
 
+        // Get topic performance.
         public List<TopicPerformance> GetTopicPerformance(int studentId)
         {
-            if (studentId <= 0) return new List<TopicPerformance>();
+            if (studentId <= 0)
+                return new List<TopicPerformance>();
             return attempts.GetTopicPerformanceForStudent(studentId) ?? new List<TopicPerformance>();
         }
 
+        // Build answers.
         public List<StudentAnswer> BuildAnswers(
             IList<MultipleChoiceQuestion> testQuestions,
             IDictionary<int, int> chosen)
         {
             var answers = new List<StudentAnswer>();
 
+            // Process each q.
             foreach (MultipleChoiceQuestion q in testQuestions)
             {
                 int? choiceId = chosen.ContainsKey(q.QuestionId)
@@ -88,6 +98,7 @@ namespace App.BLL.Managers
             return answers;
         }
 
+        // Submit attempt.
         public TestResult SubmitAttempt(
             int testId,
             int instanceId,

@@ -4,8 +4,10 @@ using App.UI.Helpers;
 
 namespace App.UI.Forms
 {
+    // Show the subject edit dialog.
     public class SubjectEditDialog : BaseForm
     {
+        // Keep the controls and form state.
         private readonly TextBox code = UiFactory.TextBox("", 280);
         private readonly TextBox title = UiFactory.TextBox("", 280);
         private readonly TextBox description = UiFactory.TextBox("", 280, true);
@@ -20,6 +22,7 @@ namespace App.UI.Forms
 
         public Subject Edited { get; private set; }
 
+        // Set up the subject edit.
         public SubjectEditDialog(Subject subject)
         {
             Text = subject == null ? "Add Subject" : "Edit Subject";
@@ -35,10 +38,16 @@ namespace App.UI.Forms
                 UiFactory.Field("Description", description),
                 UiFactory.Field("Units", units),
                 UiFactory.Row(
-                    UiFactory.Button("Cancel", ButtonKind.Secondary,
-                        delegate { DialogResult = DialogResult.Cancel; }),
-                    UiFactory.Button("Save", ButtonKind.Primary,
-                        delegate { AcceptSubject(); })));
+                UiFactory.Button("Cancel", ButtonKind.Secondary,
+                delegate
+                {
+                    DialogResult = DialogResult.Cancel;
+                }),
+                UiFactory.Button("Save", ButtonKind.Primary,
+                delegate
+                {
+                    AcceptSubject();
+                })));
             content.Dock = DockStyle.Fill;
             content.Padding = new Padding(24);
             Controls.Add(content);
@@ -53,6 +62,7 @@ namespace App.UI.Forms
             }
         }
 
+        // Accept subject.
         private void AcceptSubject()
         {
             Edited = new Subject

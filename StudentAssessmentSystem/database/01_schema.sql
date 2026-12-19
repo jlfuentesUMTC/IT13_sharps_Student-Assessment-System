@@ -1,35 +1,16 @@
--- Student Assessment System
--- 01_schema.sql
+-- Student Assessment System: fresh schema only.
+-- Create/select an EMPTY database explicitly using sqlcmd -d <database>.
+-- Never use this script as a migration on an existing database.
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+IF DB_NAME() IN ('master','model','msdb','tempdb')
+    THROW 50001, 'Select a dedicated empty application database.', 1;
+IF EXISTS (SELECT 1 FROM sys.tables WHERE is_ms_shipped=0)
+    THROW 50002, 'Schema requires an empty database. Use migration 05 for existing records.', 1;
+BEGIN TRANSACTION;
 
-IF DB_ID('AssessmentDB') IS NULL
-    CREATE DATABASE AssessmentDB;
-GO
-
-USE AssessmentDB;
-GO
-
--- Drop child tables first, then parent tables
-
-DROP TABLE IF EXISTS QuestionStatistics;
-DROP TABLE IF EXISTS StudentAnswers;
-DROP TABLE IF EXISTS TestResults;
-DROP TABLE IF EXISTS TestInstances;
-DROP TABLE IF EXISTS TestQuestions;
-DROP TABLE IF EXISTS Tests;
-DROP TABLE IF EXISTS QuestionChoices;
-DROP TABLE IF EXISTS Questions;
-DROP TABLE IF EXISTS Topics;
-DROP TABLE IF EXISTS TeacherAssignments;
-DROP TABLE IF EXISTS SectionStudents;
-DROP TABLE IF EXISTS Sections;
-DROP TABLE IF EXISTS Subjects;
-DROP TABLE IF EXISTS AcademicTerms;
-DROP TABLE IF EXISTS Students;
-DROP TABLE IF EXISTS Teachers;
-DROP TABLE IF EXISTS Users;
-DROP TABLE IF EXISTS GradingScales;
-DROP TABLE IF EXISTS SystemSettings;
-GO
+CREATE SEQUENCE dbo.StudentNumberSequence AS BIGINT
+    START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9999999999 NO CYCLE CACHE 20;
 
 -- 1. Users
 CREATE TABLE Users (
@@ -37,6 +18,9 @@ CREATE TABLE Users (
     Username NVARCHAR(50) NOT NULL UNIQUE,
     PasswordHash NVARCHAR(100) NOT NULL,
     FullName NVARCHAR(100) NOT NULL,
+    FirstName NVARCHAR(50) NOT NULL,
+    LastName NVARCHAR(50) NOT NULL,
+    MiddleInitial NVARCHAR(1) NULL,
     Role NVARCHAR(20) NOT NULL
         CHECK (Role IN ('Admin', 'Teacher', 'Student')),
     IsActive BIT NOT NULL DEFAULT 1,
@@ -50,7 +34,8 @@ CREATE TABLE Students (
     StudentNumber NVARCHAR(20) NOT NULL UNIQUE,
     LastName NVARCHAR(50) NOT NULL,
     FirstName NVARCHAR(50) NOT NULL,
-    MiddleName NVARCHAR(50) NULL,
+    MiddleName NVARCHAR(50) NULL, -- retained for legacy full middle names
+    MiddleInitial NVARCHAR(1) NULL,
     Email NVARCHAR(100) NULL,
     ContactNo NVARCHAR(20) NULL,
     Address NVARCHAR(200) NULL
@@ -73,7 +58,18 @@ CREATE TABLE AcademicTerms (
     AcademicYear NVARCHAR(20) NOT NULL,
     StartDate DATE NOT NULL,
     EndDate DATE NOT NULL,
-    IsCurrent BIT NOT NULL DEFAULT 0
+    IsCurrent BIT NOT NULL DEFAULT 0,
+    CONSTRAINT CK_AcademicTerms_Name CHECK (Name IN ('1st Semester','2nd Semester','Summer')),
+    CONSTRAINT CK_AcademicTerms_Dates CHECK (EndDate > StartDate),
+    CONSTRAINT CK_AcademicTerms_AcademicYear CHECK (
+        AcademicYear=CONCAT(YEAR(StartDate)-CASE WHEN MONTH(StartDate)<8 THEN 1 ELSE 0 END,
+            '-',YEAR(StartDate)+CASE WHEN MONTH(StartDate)>=8 THEN 1 ELSE 0 END)),
+    CONSTRAINT CK_AcademicTerms_SingleAcademicYear CHECK (
+        EndDate > StartDate
+        AND AcademicYear=CONCAT(YEAR(StartDate)-CASE WHEN MONTH(StartDate)<8 THEN 1 ELSE 0 END,
+            '-',YEAR(StartDate)+CASE WHEN MONTH(StartDate)>=8 THEN 1 ELSE 0 END)
+        AND YEAR(StartDate)-CASE WHEN MONTH(StartDate)<8 THEN 1 ELSE 0 END
+          = YEAR(EndDate)-CASE WHEN MONTH(EndDate)<8 THEN 1 ELSE 0 END)
 );
 
 -- 5. Subjects
@@ -114,13 +110,15 @@ CREATE TABLE Topics (
     TopicId INT IDENTITY(1,1) PRIMARY KEY,
     SubjectId INT NOT NULL REFERENCES Subjects(SubjectId),
     Name NVARCHAR(60) NOT NULL,
-    Description NVARCHAR(200) NULL
+    Description NVARCHAR(200) NULL,
+    CONSTRAINT UQ_Topics_TopicSubject UNIQUE (TopicId,SubjectId)
 );
 
 -- 10. Questions
 CREATE TABLE Questions (
     QuestionId INT IDENTITY(1,1) PRIMARY KEY,
-    TopicId INT NOT NULL REFERENCES Topics(TopicId),
+    SubjectId INT NOT NULL CONSTRAINT FK_Questions_Subject REFERENCES Subjects(SubjectId),
+    TopicId INT NULL REFERENCES Topics(TopicId),
     CreatedBy INT NOT NULL REFERENCES Users(UserId),
     QuestionText NVARCHAR(MAX) NOT NULL,
     QuestionType NVARCHAR(30) NOT NULL
@@ -138,7 +136,8 @@ CREATE TABLE Questions (
         )),
     Points DECIMAL(5,2) NOT NULL DEFAULT 1,
     ImagePath NVARCHAR(260) NULL,
-    IsActive BIT NOT NULL DEFAULT 1
+    IsActive BIT NOT NULL DEFAULT 1,
+    CONSTRAINT FK_Questions_TopicSubject FOREIGN KEY (TopicId,SubjectId) REFERENCES Topics(TopicId,SubjectId)
 );
 
 -- 11. Question Choices
@@ -257,6 +256,9 @@ ON StudentAnswers (QuestionId, ResultId);
 
 CREATE INDEX IX_TestResults_Instance
 ON TestResults (InstanceId);
+
+CREATE INDEX IX_Questions_Subject ON Questions (SubjectId);
+COMMIT TRANSACTION;
 GO
 
 -- Verify the number of tables

@@ -6,15 +6,19 @@ using System.Threading.Tasks;
 
 namespace App.BLL.Analysis
 {
+    // Define discrimination calculator.
     public class DiscriminationCalculator
     {
+        // Keep the required values and services.
         private readonly AnalysisSettings settings;
 
+        // Set up the discrimination calculator.
         public DiscriminationCalculator(AnalysisSettings settings = null)
         {
             this.settings = settings ?? new AnalysisSettings();
         }
 
+        // Calculate the size of each score group.
         public int GroupSize(int totalStudents)
         {
             if (totalStudents <= 0)
@@ -27,6 +31,7 @@ namespace App.BLL.Analysis
             return Math.Max(1, n);
         }
 
+        // Calculate the data.
         public double Calculate(
             int upperCorrect,
             int lowerCorrect,
@@ -36,9 +41,10 @@ namespace App.BLL.Analysis
                 return 0;
 
             return ((double)upperCorrect / groupSize)
-                 - ((double)lowerCorrect / groupSize);
+            - ((double)lowerCorrect / groupSize);
         }
 
+        // Find the interpretation for the value.
         public string Interpret(double d)
         {
             d = Math.Round(d, 3);
@@ -55,6 +61,7 @@ namespace App.BLL.Analysis
             return "Poor";
         }
 
+        // Find the item review flag.
         public string Flag(double d)
         {
             d = Math.Round(d, 3);

@@ -1,20 +1,23 @@
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using App.Models.Results;
 
 namespace App.BLL.Analysis
 {
+    // Define item analyzer.
     public class ItemAnalyzer
     {
+        // Keep the required values and services.
         private readonly AnalysisSettings settings;
         private readonly DifficultyCalculator difficulty;
         private readonly DiscriminationCalculator discrimination;
 
+        // Set up the item analyzer.
         public ItemAnalyzer() : this(new AnalysisSettings())
         {
         }
 
+        // Set up the item analyzer.
         public ItemAnalyzer(AnalysisSettings settings)
         {
             this.settings = settings;
@@ -22,8 +25,10 @@ namespace App.BLL.Analysis
             discrimination = new DiscriminationCalculator(settings);
         }
 
+        // Define groups.
         private class Groups
         {
+            // Keep the required values and services.
             public int StudentCount;
             public int Size;
 
@@ -31,8 +36,10 @@ namespace App.BLL.Analysis
             public HashSet<int> Lower = new HashSet<int>();
         }
 
+        // Rank students and form the upper and lower groups.
         private Groups BuildGroups(List<ItemResponse> all)
         {
+            // Rank students by their total score.
             List<int> ranked = all.GroupBy(r => r.StudentId)
                 .Select(g => new
                 {
@@ -44,6 +51,7 @@ namespace App.BLL.Analysis
                 .Select(s => s.StudentId)
                 .ToList();
 
+            // Choose the upper and lower score groups.
             var groups = new Groups();
 
             groups.StudentCount = ranked.Count;
@@ -58,6 +66,7 @@ namespace App.BLL.Analysis
             return groups;
         }
 
+        // Calculate difficulty and discrimination for each question.
         public ItemAnalysisResult Analyze(
             IEnumerable<ItemResponse> responses)
         {
@@ -65,9 +74,11 @@ namespace App.BLL.Analysis
 
             var result = new ItemAnalysisResult();
 
+            // Handle an empty list.
             if (all.Count == 0)
                 return result;
 
+            // Build the score groups for analysis.
             Groups g = BuildGroups(all);
 
             result.StudentCount = g.StudentCount;
@@ -76,12 +87,14 @@ namespace App.BLL.Analysis
                 g.StudentCount >= settings.MinResponses;
 
             var byItem = all.GroupBy(r => r.QuestionId)
-                            .OrderBy(x => x.Key);
+                .OrderBy(x => x.Key);
 
+            // Process each item.
             foreach (IGrouping<int, ItemResponse> item in byItem)
             {
                 int total = item.Count();
 
+                // Count correct responses for the item.
                 int correct = item.Count(r => r.IsCorrect);
 
                 int upperCorrect = item.Count(r =>
@@ -92,6 +105,7 @@ namespace App.BLL.Analysis
                     r.IsCorrect &&
                     g.Lower.Contains(r.StudentId));
 
+                // Calculate the difficulty and discrimination values.
                 double p = difficulty.Calculate(correct, total);
 
                 double d = discrimination.Calculate(
@@ -117,6 +131,7 @@ namespace App.BLL.Analysis
             return result;
         }
 
+        // Count responses for each answer choice.
         public List<ChoiceStatistic> AnalyzeChoices(
             IEnumerable<ItemResponse> responses,
             int questionId,
@@ -125,6 +140,7 @@ namespace App.BLL.Analysis
         {
             List<ItemResponse> all = responses.ToList();
 
+            // Build the score groups for analysis.
             Groups g = BuildGroups(all);
 
             List<ItemResponse> forItem = all
